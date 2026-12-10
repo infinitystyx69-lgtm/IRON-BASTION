@@ -577,6 +577,49 @@
       outline: none;
     }
 
+    .admin-terminal {
+      background: linear-gradient(180deg, #060b0f 0%, #091218 100%) !important;
+      border: 1px solid rgba(34, 197, 94, 0.4) !important;
+      box-shadow: 0 0 40px rgba(16, 185, 129, 0.14), inset 0 0 24px rgba(0, 0, 0, 0.7) !important;
+      font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #d1fae5;
+    }
+
+    .term-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(34, 197, 94, 0.28);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .term-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      letter-spacing: 0.08em;
+    }
+
+    .term-badge.cleared {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    .term-input {
+      background: #03070a !important;
+      border: 1px solid rgba(34, 197, 94, 0.45) !important;
+      color: #4ade80 !important;
+      font-family: inherit;
+      letter-spacing: 0.28em;
+      text-align: center;
+    }
+
     .admin-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -630,7 +673,7 @@
           <button class="btn" id="btnBackLobby">Base</button>
         </div>
         <button class="btn" id="btnMute" title="Toggle Sound">🔊</button>
-        <button class="btn amber" id="btnOpenAdmin">Admin</button>
+        <button class="btn" id="btnOpenAdmin" title="System Console" style="opacity:0.65;font-family:monospace;letter-spacing:0.05em;">⌘ SYS</button>
       </div>
     </div>
 
@@ -720,21 +763,27 @@
 
   <!-- Admin Modal -->
   <div class="modal-backdrop hidden" id="adminModal">
-    <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>Command Admin Terminal</h3>
-        <button class="btn" id="btnCloseAdmin">✕</button>
+    <div class="modal-card admin-terminal">
+      <div class="term-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="color:#4ade80;font-weight:900;font-size:13px;">ROOT // OVERRIDE</span>
+          <span class="term-badge" id="adminStatusBadge">LOCKED</span>
+        </div>
+        <button class="btn" id="btnCloseAdmin" style="padding:3px 8px;">✕</button>
       </div>
       <div id="adminLockView">
-        <p style="font-size:12px;color:var(--muted);margin:6px 0;">Enter authorization code to unlock command overrides.</p>
-        <div class="input-row">
-          <input type="password" id="adminCodeInput" placeholder="Enter code (0321)" maxlength="10" />
-          <button class="btn amber" id="btnUnlockAdmin">Unlock</button>
+        <div style="font-size:11px;color:#94a3b8;line-height:1.5;margin-bottom:8px;">
+          &gt; SECURE COMMAND CONSOLE<br>
+          &gt; ENTER CLEARANCE PIN TO PROCEED
         </div>
-        <div id="adminError" style="color:#fca5a5;font-size:12px;"></div>
+        <div class="input-row">
+          <input type="password" class="term-input" id="adminCodeInput" placeholder="••••" maxlength="10" autocomplete="off" />
+          <button class="btn primary" id="btnUnlockAdmin">AUTH</button>
+        </div>
+        <div id="adminError" style="color:#fca5a5;font-size:11px;min-height:16px;"></div>
       </div>
       <div id="adminPanelView" class="hidden">
-        <div style="font-size:12px;color:#bef264;margin-bottom:6px;">Authorization Verified (Code 0321)</div>
+        <div style="font-size:11px;color:#86efac;margin-bottom:8px;">&gt; CLEARANCE GRANTED — OVERRIDES ONLINE</div>
         <div class="admin-grid">
           <button class="btn primary" id="admCash">+5,000 Battle Cash</button>
           <button class="btn amber" id="admCredits">+1,000 Credits</button>
@@ -744,7 +793,7 @@
           <button class="btn" id="admGodMode">God Mode (9999 HP)</button>
           <button class="btn" id="admClearEnemies">Nuke Active Enemies</button>
           <button class="btn" id="admSpawnBoss">Spawn Titan Boss</button>
-          <button class="btn danger" id="admResetSave" style="grid-column: span 2;">Reset All Save Data</button>
+          <button class="btn danger" id="admResetSave" style="grid-column: span 2;">Wipe Local Save Data</button>
         </div>
       </div>
     </div>
@@ -2250,15 +2299,24 @@
         adminModal.classList.remove("hidden");
       });
       document.getElementById("btnCloseAdmin").addEventListener("click", () => adminModal.classList.add("hidden"));
-      document.getElementById("btnUnlockAdmin").addEventListener("click", () => {
-        const val = document.getElementById("adminCodeInput").value.trim();
+      function attemptAdminUnlock() {
+        const inp = document.getElementById("adminCodeInput");
+        const val = inp.value.trim();
         if (val === ADMIN_CODE) {
           adminUnlocked = true;
+          inp.value = "";
           document.getElementById("adminLockView").classList.add("hidden");
           document.getElementById("adminPanelView").classList.remove("hidden");
+          const badge = document.getElementById("adminStatusBadge");
+          badge.textContent = "CLEARANCE L5";
+          badge.classList.add("cleared");
         } else {
-          document.getElementById("adminError").textContent = "Invalid authorization code.";
+          document.getElementById("adminError").textContent = "> ACCESS DENIED: INVALID PIN";
         }
+      }
+      document.getElementById("btnUnlockAdmin").addEventListener("click", attemptAdminUnlock);
+      document.getElementById("adminCodeInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") attemptAdminUnlock();
       });
 
       document.getElementById("admCash").addEventListener("click", () => {
