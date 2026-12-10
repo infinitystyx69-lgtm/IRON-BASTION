@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IRON BASTION — Military Tower Defense</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #1a2333;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --olive: #84cc16;
+      --amber: #f59e0b;
+      --sky: #38bdf8;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .hidden { display: none !important; }
+
+    /* App Layout */
+    .app {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 52px;
+      background: rgba(15, 23, 42, 0.94);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+    }
+
+    .brand-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(132, 204, 22, 0.18);
+      border: 1px solid rgba(132, 204, 22, 0.45);
+      color: #bef264;
+      text-transform: uppercase;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, transform 0.1s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #243044; }
+    .btn:active { transform: scale(0.96); }
+    .btn.primary {
+      background: linear-gradient(135deg, #84cc16, #65a30d);
+      color: #090d16;
+      border-color: #a3e635;
+    }
+    .btn.amber {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #090d16;
+      border-color: #fbbf24;
+    }
+    .btn.danger {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+    .btn.active-toggle {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #7dd3fc;
+    }
+
+    /* Semi-2D Lobby */
+    .lobby-view {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #lobbyCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .lobby-overlay {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      pointer-events: none;
+      overflow-y: auto;
+    }
+
+    .lobby-overlay > * { pointer-events: auto; }
+
+    .lobby-nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #1e293b;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .lobby-panel {
+      background: rgba(13, 19, 31, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      max-width: 980px;
+      width: 100%;
+      margin: 10px auto;
+      max-height: calc(100dvh - 140px);
+      overflow-y: auto;
+    }
+
+    .mode-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .mode-card {
+      background: var(--panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .mode-card:hover { border-color: #64748b; transform: translateY(-2px); }
+    .mode-card.selected { border-color: var(--olive); background: rgba(132, 204, 22, 0.12); }
+
+    .mode-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+    .mode-meta { font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+    /* Summon Hangar */
+    .summon-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      padding: 10px 0;
+    }
+
+    .crate-stage {
+      width: 150px;
+      height: 110px;
+      border-radius: 16px;
+      background: radial-gradient(circle, rgba(245,158,11,0.22), rgba(15,23,42,0.9));
+      border: 2px dashed rgba(245, 158, 11, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46px;
+      transition: transform 0.25s;
+    }
+
+    .crate-stage.shake {
+      animation: crateShake 0.45s ease;
+    }
+
+    @keyframes crateShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-6deg) scale(1.06); }
+      50% { transform: rotate(6deg) scale(1.1); }
+      75% { transform: rotate(-4deg) scale(1.05); }
+    }
+
+    .summon-results {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .unit-chip {
+      background: var(--panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      min-width: 120px;
+      text-align: left;
+      font-size: 11px;
+    }
+
+    /* Armory Grid */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .armory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+    }
+
+    .armory-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+    }
+
+    .armory-card.locked { opacity: 0.48; filter: grayscale(0.7); }
+
+    .rarity-common { color: #cbd5e1; }
+    .rarity-rare { color: #38bdf8; }
+    .rarity-epic { color: #c084fc; }
+    .rarity-legendary { color: #fbbf24; }
+
+    /* Battle View */
+    .battle-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #1e293b;
+    }
+
+    #battleCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Bottom Unit Dock */
+    .unit-dock {
+      height: 112px;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 6px 10px;
+      gap: 6px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .dock-cats {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .dock-cats::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cat-pill.active {
+      background: rgba(132, 204, 22, 0.22);
+      border-color: var(--olive);
+      color: #bef264;
+    }
+
+    .dock-units {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .deploy-btn {
+      min-width: 106px;
+      background: var(--panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 8px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      flex-shrink: 0;
+      text-align: left;
+    }
+
+    .deploy-btn.selected {
+      border-color: var(--olive);
+      background: rgba(132, 204, 22, 0.16);
+    }
+
+    .deploy-btn.cant-afford { opacity: 0.45; }
+
+    /* Tower Inspector Popup */
+    .inspector {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 245px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      z-index: 25;
+      font-size: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    }
+
+    /* Modals (Admin & Game Over) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.6);
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .modal-card h3 { margin: 0 0 8px; font-size: 18px; }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    input[type="password"], input[type="number"], input[type="text"] {
+      flex: 1;
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 124px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--olive);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 60;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="brand">
+        <span>IRON BASTION</span>
+        <span class="brand-tag" id="headerContext">LOBBY</span>
+      </div>
+
+      <div class="hud-stats" id="lobbyStats">
+        <div class="stat-pill">🎖️ <span id="lblCredits">300</span> Credits</div>
+        <div class="stat-pill">🔓 <span id="lblUnlocked">8</span>/36 Units</div>
+      </div>
+
+      <div class="hud-stats hidden" id="battleStats">
+        <div class="stat-pill">💵 $<span id="lblCash">650</span></div>
+        <div class="stat-pill">❤️ <span id="lblHP">100</span></div>
+        <div class="stat-pill">🌊 Wave <span id="lblWave">0</span><span id="lblMaxWave">/20</span></div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="hud-stats hidden" id="battleControls">
+          <button class="btn primary" id="btnNextWave">▶ Wave</button>
+          <button class="btn" id="btnSpeed">1x</button>
+          <button class="btn" id="btnAutoSkip">Auto: OFF</button>
+          <button class="btn" id="btnBackLobby">Base</button>
+        </div>
+        <button class="btn" id="btnMute" title="Toggle Sound">🔊</button>
+        <button class="btn amber" id="btnOpenAdmin">Admin</button>
+      </div>
+    </div>
+
+    <!-- SEMI-2D LOBBY -->
+    <div class="lobby-view" id="lobbyView">
+      <canvas id="lobbyCanvas"></canvas>
+      <div class="lobby-overlay">
+        <div class="lobby-nav">
+          <div class="tab-bar">
+            <button class="tab-btn active" data-tab="deploy">⚔️ Deploy &amp; Modes</button>
+            <button class="tab-btn" data-tab="summon">📦 Summon Hangar</button>
+            <button class="tab-btn" data-tab="armory">🪖 Armory (36 Units)</button>
+          </div>
+          <button class="btn primary hidden" id="btnResumeSaved">▶ Resume Saved Battle</button>
+        </div>
+
+        <!-- Deploy Tab -->
+        <div class="lobby-panel" id="tabDeploy">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2 style="margin:0;font-size:18px;">Select Operation Difficulty</h2>
+              <div style="font-size:12px;color:var(--muted);">Earn Command Credits from waves to summon new tanks, choppers, planes &amp; farms.</div>
+            </div>
+            <button class="btn primary" id="btnLaunchBattle" style="padding:10px 18px;font-size:14px;">Deploy to Battlefield →</button>
+          </div>
+          <div class="mode-cards" id="modeCards"></div>
+        </div>
+
+        <!-- Summon Hangar Tab -->
+        <div class="lobby-panel hidden" id="tabSummon">
+          <div class="summon-box">
+            <h2 style="margin:0;font-size:18px;">Tactical Requisition Hangar</h2>
+            <div style="font-size:12px;color:var(--muted);">Summon new military units! Duplicates refund 40 Credits.</div>
+            <div class="crate-stage" id="crateStage">📦</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+              <button class="btn primary" id="btnSummon1">Summon x1 (100 Credits)</button>
+              <button class="btn amber" id="btnSummon5">Summon x5 (450 Credits)</button>
+            </div>
+            <div class="summon-results" id="summonResults"></div>
+          </div>
+        </div>
+
+        <!-- Armory Tab -->
+        <div class="lobby-panel hidden" id="tabArmory">
+          <div class="filter-row" id="armoryFilters"></div>
+          <div class="armory-grid" id="armoryGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BATTLE VIEW -->
+    <div class="battle-view hidden" id="battleView">
+      <div class="canvas-wrap" id="battleWrap">
+        <canvas id="battleCanvas"></canvas>
+
+        <!-- Tower Inspector -->
+        <div class="inspector hidden" id="inspector">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong id="inspName">Unit</strong>
+            <button class="btn" id="btnCloseInsp" style="padding:2px 7px;">✕</button>
+          </div>
+          <div id="inspStats" style="color:var(--muted);line-height:1.45;margin-bottom:8px;"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn primary" id="btnUpgradeTower" style="flex:1;">Upgrade</button>
+            <button class="btn" id="btnTargetMode">Target: First</button>
+            <button class="btn danger" id="btnSellTower">Sell</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Deploy Dock -->
+      <div class="unit-dock">
+        <div class="dock-cats" id="dockCats"></div>
+        <div class="dock-units" id="dockUnits"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Modal -->
+  <div class="modal-backdrop hidden" id="adminModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Command Admin Terminal</h3>
+        <button class="btn" id="btnCloseAdmin">✕</button>
+      </div>
+      <div id="adminLockView">
+        <p style="font-size:12px;color:var(--muted);margin:6px 0;">Enter authorization code to unlock command overrides.</p>
+        <div class="input-row">
+          <input type="password" id="adminCodeInput" placeholder="Enter code (e.g. 0321)" maxlength="10" />
+          <button class="btn amber" id="btnUnlockAdmin">Unlock</button>
+        </div>
+        <div id="adminError" style="color:#fca5a5;font-size:12px;"></div>
+      </div>
+      <div id="adminPanelView" class="hidden">
+        <div style="font-size:12px;color:#bef264;margin-bottom:6px;">Authorization Verified (Code 0321)</div>
+        <div class="admin-grid">
+          <button class="btn primary" id="admCash">+5,000 Battle Cash</button>
+          <button class="btn amber" id="admCredits">+1,000 Credits</button>
+          <button class="btn" id="admUnlockAll">Unlock All 36 Units</button>
+          <button class="btn" id="admSkipWave">Skip +1 Wave</button>
+          <button class="btn" id="admGodMode">God Mode (9999 HP)</button>
+          <button class="btn" id="admClearEnemies">Nuke Active Enemies</button>
+          <button class="btn" id="admSpawnBoss">Spawn Titan Boss</button>
+          <button class="btn danger" id="admResetSave">Reset All Save Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Modal -->
+  <div class="modal-backdrop hidden" id="resultModal">
+    <div class="modal-card" style="text-align:center;">
+      <h3 id="resTitle">Operation Complete</h3>
+      <p id="resDesc" style="font-size:13px;color:var(--muted);margin:8px 0 14px;"></p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="btn primary" id="btnResRetry">Play Again</button>
+        <button class="btn" id="btnResLobby">Return to Base</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    (() => {
+      // =========================================================
+      // 1. 36 REALISTIC MILITARY UNITS (INCLUDING 3 FARMS)
+      // =========================================================
+      const UNITS = [
+        // INFANTRY (10)
+        { id:"rifleman", name:"Rifleman", cat:"Infantry", rarity:"common", cost:80, dmg:14, range:115, rate:0.45, air:false, splash:0, farm:0, color:"#65a30d", shape:"infantry", starter:true, desc:"Reliable M4 carbine infantry." },
+        { id:"scout", name:"Recon Scout", cat:"Infantry", rarity:"common", cost:100, dmg:12, range:165, rate:0.35, air:false, splash:0, farm:0, color:"#84cc16", shape:"infantry", desc:"Long-range spotter with fast shots." },
+        { id:"grenadier", name:"Grenadier", cat:"Infantry", rarity:"common", cost:140, dmg:28, range:110, rate:1.1, air:false, splash:42, farm:0, color:"#4d7c0f", shape:"infantry", starter:true, desc:"Launches 40mm explosive grenades." },
+        { id:"hmg", name:"Heavy Gunner", cat:"Infantry", rarity:"rare", cost:170, dmg:9, range:125, rate:0.16, air:false, splash:0, farm:0, color:"#3f6212", shape:"infantry", desc:"M249 SAW rapid suppression." },
+        { id:"sniper", name:"Sniper Team", cat:"Infantry", rarity:"rare", cost:220, dmg:95, range:250, rate:1.6, air:false, splash:0, farm:0, color:"#365314", shape:"infantry", starter:true, desc:"High-caliber .50 BMG precision." },
+        { id:"at_rpg", name:"AT Specialist", cat:"Infantry", rarity:"rare", cost:210, dmg:75, range:135, rate:1.4, air:false, splash:22, farm:0, color:"#ca8a04", shape:"infantry", desc:"Anti-armor rocket launcher." },
+        { id:"mortar", name:"Mortar Squad", cat:"Infantry", rarity:"epic", cost:260, dmg:64, range:225, rate:1.75, air:false, splash:58, farm:0, color:"#a16207", shape:"infantry", desc:"Indirect 81mm high-explosive shells." },
+        { id:"stinger", name:"Stinger AA", cat:"Infantry", rarity:"common", cost:190, dmg:46, range:185, rate:0.95, air:true, ground:false, splash:0, farm:0, color:"#0284c7", shape:"infantry", starter:true, desc:"MANPADS anti-aircraft missile." },
+        { id:"flamer", name:"Flame Trooper", cat:"Infantry", rarity:"epic", cost:200, dmg:16, range:85, rate:0.18, air:false, splash:34, farm:0, color:"#ea580c", shape:"infantry", desc:"Close-range thermite stream." },
+        { id:"officer", name:"Field Officer", cat:"Infantry", rarity:"legendary", cost:300, dmg:18, range:130, rate:0.5, air:true, splash:0, farm:0, buffRate:0.22, color:"#eab308", shape:"infantry", desc:"Boosts nearby units' fire rate +22%." },
+
+        // ARMOR & VEHICLES (10)
+        { id:"humvee", name:"Humvee M2", cat:"Armor", rarity:"common", cost:220, dmg:16, range:145, rate:0.22, air:true, splash:0, farm:0, color:"#a3a375", shape:"jeep", starter:true, desc:"Armored 4x4 with .50 cal turret." },
+        { id:"bradley", name:"Bradley IFV", cat:"Armor", rarity:"rare", cost:330, dmg:28, range:160, rate:0.32, air:true, splash:18, farm:0, color:"#857f57", shape:"tank", desc:"25mm autocannon infantry fighting vehicle." },
+        { id:"light_tank", name:"Light Tank", cat:"Armor", rarity:"common", cost:360, dmg:65, range:155, rate:0.9, air:false, splash:24, farm:0, color:"#6b7280", shape:"tank", starter:true, desc:"Fast-turret 75mm reconnaissance tank." },
+        { id:"abrams", name:"M1A2 Abrams", cat:"Armor", rarity:"epic", cost:540, dmg:155, range:185, rate:1.25, air:false, splash:36, farm:0, color:"#9ca3af", shape:"tank", desc:"Main battle tank with 120mm cannon." },
+        { id:"gepard", name:"Gepard AA", cat:"Armor", rarity:"rare", cost:420, dmg:22, range:200, rate:0.14, air:true, ground:true, splash:0, farm:0, color:"#38bdf8", shape:"tank", desc:"Twin 35mm radar-guided flak tank." },
+        { id:"mlrs", name:"M270 MLRS", cat:"Armor", rarity:"epic", cost:640, dmg:85, range:260, rate:1.9, air:false, splash:72, farm:0, color:"#d97706", shape:"artillery", desc:"Multiple launch rocket saturation." },
+        { id:"paladin", name:"Paladin SPG", cat:"Armor", rarity:"epic", cost:700, dmg:210, range:290, rate:2.3, air:false, splash:65, farm:0, color:"#b45309", shape:"tank", desc:"155mm self-propelled howitzer." },
+        { id:"siege_tank", name:"Heavy Siege", cat:"Armor", rarity:"legendary", cost:860, dmg:240, range:205, rate:1.45, air:false, splash:55, farm:0, color:"#475569", shape:"tank", desc:"Dual-cannon armored juggernaut." },
+        { id:"emp_tank", name:"EMP Disruptor", cat:"Armor", rarity:"epic", cost:560, dmg:40, range:165, rate:1.1, air:true, splash:55, slow:0.45, farm:0, color:"#818cf8", shape:"tank", desc:"Electromagnetic pulse slows hostiles." },
+        { id:"railgun", name:"Railgun Mk.II", cat:"Armor", rarity:"legendary", cost:1250, dmg:520, range:300, rate:2.1, air:true, splash:20, farm:0, color:"#22d3ee", shape:"tank", desc:"Hyper-velocity electromagnetic cannon." },
+
+        // HELICOPTERS (6)
+        { id:"little_bird", name:"AH-6 Little Bird", cat:"Heli", rarity:"common", cost:300, dmg:15, range:165, rate:0.18, air:true, splash:0, farm:0, color:"#4b5563", shape:"heli", starter:true, desc:"Agile twin-minigun scout chopper." },
+        { id:"huey", name:"UH-1 Gunship", cat:"Heli", rarity:"rare", cost:420, dmg:34, range:175, rate:0.45, air:true, splash:30, farm:0, color:"#4d7c0f", shape:"heli", desc:"Rocket pods and door gunners." },
+        { id:"apache", name:"AH-64 Apache", cat:"Heli", rarity:"epic", cost:660, dmg:88, range:205, rate:0.65, air:true, splash:42, farm:0, color:"#334155", shape:"heli", desc:"Hellfire missiles & 30mm chain gun." },
+        { id:"blackhawk", name:"UH-60 Black Hawk", cat:"Heli", rarity:"rare", cost:480, dmg:28, range:180, rate:0.3, air:true, splash:25, slow:0.3, farm:0, color:"#1e293b", shape:"heli", desc:"Suppresses & slows advancing columns." },
+        { id:"chinook", name:"CH-47 Heavy", cat:"Heli", rarity:"epic", cost:740, dmg:95, range:190, rate:1.1, air:false, splash:65, farm:0, color:"#64748b", shape:"heli", desc:"Drops heavy ordnance pods." },
+        { id:"comanche", name:"RAH-66 Stealth", cat:"Heli", rarity:"legendary", cost:920, dmg:130, range:220, rate:0.55, air:true, splash:30, farm:0, color:"#0f172a", shape:"heli", desc:"Stealth attack helicopter." },
+
+        // PLANES / AIR FORCE (5)
+        { id:"a10", name:"A-10 Warthog", cat:"Air", rarity:"epic", cost:680, dmg:32, range:230, rate:0.14, air:false, splash:28, farm:0, color:"#64748b", shape:"plane", desc:"30mm GAU-8 Avenger strafing runs." },
+        { id:"f16", name:"F-16 Falcon", cat:"Air", rarity:"epic", cost:760, dmg:110, range:250, rate:0.75, air:true, splash:25, farm:0, color:"#94a3b8", shape:"plane", desc:"Multirole supersonic interceptor." },
+        { id:"f22", name:"F-22 Raptor", cat:"Air", rarity:"legendary", cost:1080, dmg:165, range:270, rate:0.55, air:true, splash:32, farm:0, color:"#cbd5e1", shape:"plane", desc:"5th-gen air superiority fighter." },
+        { id:"ac130", name:"AC-130 Spectre", cat:"Air", rarity:"legendary", cost:1380, dmg:140, range:260, rate:0.7, air:false, splash:70, farm:0, color:"#475569", shape:"plane", desc:"Orbiting 105mm heavy gunship." },
+        { id:"b2", name:"B-2 Spirit", cat:"Air", rarity:"legendary", cost:1650, dmg:340, range:240, rate:1.85, air:false, splash:95, farm:0, color:"#1e293b", shape:"plane", desc:"Stealth strategic carpet bomber." },
+
+        // FARMS & SUPPORT (5) — 3 FARMS INCLUDED
+        { id:"supply_depot", name:"Supply Depot", cat:"Support", rarity:"common", cost:250, dmg:0, range:65, rate:0, air:false, splash:0, farm:120, color:"#eab308", shape:"farm", starter:true, desc:"FARM: Generates +$120 per wave." },
+        { id:"oil_refinery", name:"Oil Refinery", cat:"Support", rarity:"rare", cost:550, dmg:0, range:75, rate:0, air:false, splash:0, farm:280, color:"#f97316", shape:"farm", desc:"FARM: Generates +$280 per wave." },
+        { id:"munitions_plant", name:"Munitions Factory", cat:"Support", rarity:"epic", cost:1100, dmg:0, range:85, rate:0, air:false, splash:0, farm:620, color:"#f43f5e", shape:"farm", desc:"FARM: Generates +$620 per wave." },
+        { id:"patriot", name:"Patriot SAM", cat:"Support", rarity:"epic", cost:520, dmg:175, range:275, rate:1.3, air:true, ground:false, splash:35, farm:0, color:"#0ea5e9", shape:"turret", desc:"Long-range surface-to-air battery." },
+        { id:"phalanx", name:"Phalanx CIWS", cat:"Support", rarity:"legendary", cost:480, dmg:14, range:175, rate:0.08, air:true, splash:0, farm:0, color:"#e2e8f0", shape:"turret", desc:"Ultra-rapid 20mm Gatling defense." }
+      ];
+
+      const MODES = {
+        easy:       { id:"easy",       name:"Easy",       waves:15, startCash:850,  hp:150, hpMult:0.75, spdMult:0.85, reward:80,  desc:"15 Waves • Relaxed pace" },
+        normal:     { id:"normal",     name:"Normal",     waves:20, startCash:700,  hp:120, hpMult:1.0,  spdMult:1.0,  reward:120, desc:"20 Waves • Standard ops" },
+        medium:     { id:"medium",     name:"Medium",     waves:25, startCash:650,  hp:100, hpMult:1.25, spdMult:1.08, reward:160, desc:"25 Waves • Armored push" },
+        hard:       { id:"hard",       name:"Hard",       waves:30, startCash:600,  hp:80,  hpMult:1.6,  spdMult:1.18, reward:240, desc:"30 Waves • Heavy resistance" },
+        impossible: { id:"impossible", name:"Impossible", waves:35, startCash:550,  hp:40,  hpMult:2.35, spdMult:1.3,  reward:450, desc:"35 Waves • Extreme threat" },
+        endless:    { id:"endless",    name:"Endless",    waves:9999, startCash:750, hp:100, hpMult:1.1, spdMult:1.05, reward:25, desc:"Infinite Waves • +Credits/wave" }
+      };
+
+      const SAVE_KEY = "iron_bastion_save_v1";
+      const ADMIN_CODE = "0321";
+
+      // =========================================================
+      // 2. AUDIO SYNTHESIZER
+      // =========================================================
+      const AudioSys = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        },
+        beep(freq, dur, type = "triangle", vol = 0.06) {
+          if (this.muted || !this.ctx) return;
+          const t = this.ctx.currentTime;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(t);
+          o.stop(t + dur);
+        }
+      };
+
+      // =========================================================
+      // 3. SAVE / LOAD STATE
+      // =========================================================
+      function defaultSave() {
+        return {
+          credits: 300,
+          unlocked: UNITS.filter(u => u.starter).map(u => u.id),
+          clears: {},
+          bestEndless: 0,
+          battle: null
+        };
+      }
+
+      let save = defaultSave();
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            save = Object.assign(defaultSave(), parsed);
+            if (!Array.isArray(save.unlocked) || save.unlocked.length === 0) {
+              save.unlocked = UNITS.filter(u => u.starter).map(u => u.id);
+            }
+          }
+        } catch {}
+      }
+
+      function writeSave() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+        } catch {}
+      }
+
+      loadSave();
+
+      // =========================================================
+      // 4. DOM REFERENCES
+      // =========================================================
+      const lobbyView = document.getElementById("lobbyView");
+      const battleView = document.getElementById("battleView");
+      const lobbyCanvas = document.getElementById("lobbyCanvas");
+      const lCtx = lobbyCanvas.getContext("2d");
+      const battleCanvas = document.getElementById("battleCanvas");
+      const bCtx = battleCanvas.getContext("2d");
+
+      const headerContext = document.getElementById("headerContext");
+      const lobbyStats = document.getElementById("lobbyStats");
+      const battleStats = document.getElementById("battleStats");
+      const battleControls = document.getElementById("battleControls");
+
+      const lblCredits = document.getElementById("lblCredits");
+      const lblUnlocked = document.getElementById("lblUnlocked");
+      const lblCash = document.getElementById("lblCash");
+      const lblHP = document.getElementById("lblHP");
+      const lblWave = document.getElementById("lblWave");
+      const lblMaxWave = document.getElementById("lblMaxWave");
+
+      const btnResumeSaved = document.getElementById("btnResumeSaved");
+      const btnNextWave = document.getElementById("btnNextWave");
+      const btnSpeed = document.getElementById("btnSpeed");
+      const btnAutoSkip = document.getElementById("btnAutoSkip");
+      const btnMute = document.getElementById("btnMute");
+
+      const inspector = document.getElementById("inspector");
+      const inspName = document.getElementById("inspName");
+      const inspStats = document.getElementById("inspStats");
+      const btnUpgradeTower = document.getElementById("btnUpgradeTower");
+      const btnTargetMode = document.getElementById("btnTargetMode");
+      const btnSellTower = document.getElementById("btnSellTower");
+
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2200);
+      }
+
+      // =========================================================
+      // 5. LOBBY UI & SEMI-2D ANIMATED BASE
+      // =========================================================
+      let selectedMode = "normal";
+      let armoryFilter = "All";
+      let lobbyTime = 0;
+
+      function renderLobbyStats() {
+        lblCredits.textContent = save.credits.toLocaleString();
+        lblUnlocked.textContent = save.unlocked.length;
+        btnResumeSaved.classList.toggle("hidden", !save.battle);
+      }
+
+      function renderModeCards() {
+        const container = document.getElementById("modeCards");
+        container.innerHTML = Object.values(MODES).map(m => {
+          const cleared = save.clears[m.id] ? "✓ Cleared" : (m.id === "endless" && save.bestEndless > 0 ? `Best: W${save.bestEndless}` : "");
+          return `
+            <div class="mode-card ${selectedMode === m.id ? "selected" : ""}" data-mode="${m.id}">
+              <div class="mode-title">${m.name} <span style="font-size:11px;color:#bef264;">${cleared}</span></div>
+              <div class="mode-meta">${m.desc}<br>Reward: 🎖️ ${m.reward}</div>
+            </div>
+          `;
+        }).join("");
+        container.querySelectorAll(".mode-card").forEach(el => {
+          el.addEventListener("click", () => {
+            selectedMode = el.dataset.mode;
+            renderModeCards();
+          });
+        });
+      }
+
+      function renderArmory() {
+        const cats = ["All", "Infantry", "Armor", "Heli", "Air", "Support"];
+        const fRow = document.getElementById("armoryFilters");
+        fRow.innerHTML = cats.map(c => `<button class="cat-pill ${armoryFilter === c ? "active" : ""}" data-cat="${c}">${c}</button>`).join("");
+        fRow.querySelectorAll(".cat-pill").forEach(b => b.addEventListener("click", () => {
+          armoryFilter = b.dataset.cat;
+          renderArmory();
+        }));
+
+        const list = UNITS.filter(u => armoryFilter === "All" || u.cat === armoryFilter);
+        document.getElementById("armoryGrid").innerHTML = list.map(u => {
+          const unlocked = save.unlocked.includes(u.id);
+          return `
+            <div class="armory-card ${unlocked ? "" : "locked"}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>${u.name}</strong>
+                <span class="rarity-${u.rarity}" style="text-transform:uppercase;font-size:10px;font-weight:800;">${u.rarity}</span>
+              </div>
+              <div style="color:var(--muted);font-size:10px;">${u.cat} • $${u.cost} ${u.farm ? `• +$${u.farm}/wave` : `• DMG ${u.dmg}`}</div>
+              <div style="color:#cbd5e1;">${u.desc}</div>
+              <div style="font-size:10px;color:${unlocked ? "#bef264" : "#94a3b8"};font-weight:700;">${unlocked ? "UNLOCKED" : "LOCKED (Summon)"}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function summonUnits(count, cost) {
+        AudioSys.init();
+        if (save.credits < cost) {
+          showToast("Not enough Command Credits!");
+          return;
+        }
+        save.credits -= cost;
+        const crate = document.getElementById("crateStage");
+        crate.classList.remove("shake");
+        void crate.offsetWidth;
+        crate.classList.add("shake");
+        AudioSys.beep(520, 0.14, "triangle", 0.08);
+
+        const locked = UNITS.filter(u => !save.unlocked.includes(u.id));
+        const results = [];
+        for (let i = 0; i < count; i++) {
+          let pool = UNITS;
+          if (locked.length > 0 && Math.random() < 0.72) {
+            pool = UNITS.filter(u => !save.unlocked.includes(u.id));
+            if (pool.length === 0) pool = UNITS;
+          }
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          const isNew = !save.unlocked.includes(pick.id);
+          if (isNew) {
+            save.unlocked.push(pick.id);
+          } else {
+            save.credits += 40;
+          }
+          results.push({ unit: pick, isNew });
+        }
+
+        writeSave();
+        renderLobbyStats();
+        renderArmory();
+
+        document.getElementById("summonResults").innerHTML = results.map(r => `
+          <div class="unit-chip">
+            <div class="rarity-${r.unit.rarity}" style="font-weight:800;">${r.unit.name}</div>
+            <div style="color:var(--muted);font-size:10px;">${r.unit.cat} • ${r.isNew ? '<span style="color:#bef264;">NEW!</span>' : "+40 Credits"}</div>
+          </div>
+        `).join("");
+      }
+
+      function drawLobbyBackground(dt) {
+        if (lobbyView.classList.contains("hidden")) return;
+        const rect = lobbyView.getBoundingClientRect();
+        if (lobbyCanvas.width !== Math.floor(rect.width) || lobbyCanvas.height !== Math.floor(rect.height)) {
+          lobbyCanvas.width = Math.max(300, Math.floor(rect.width));
+          lobbyCanvas.height = Math.max(300, Math.floor(rect.height));
+        }
+        const w = lobbyCanvas.width, h = lobbyCanvas.height;
+        lobbyTime += dt;
+
+        // Semi-2D twilight military base
+        const grad = lCtx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, "#0b1324");
+        grad.addColorStop(0.45, "#162238");
+        grad.addColorStop(0.46, "#1f2937");
+        grad.addColorStop(1, "#0f172a");
+        lCtx.fillStyle = grad;
+        lCtx.fillRect(0, 0, w, h);
+
+        // Perspective grid lines on tarmac
+        lCtx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+        lCtx.lineWidth = 1;
+        const horizon = h * 0.45;
+        for (let i = -6; i <= 6; i++) {
+          lCtx.beginPath();
+          lCtx.moveTo(w / 2 + i * 55, horizon);
+          lCtx.lineTo(w / 2 + i * 190, h);
+          lCtx.stroke();
+        }
+        for (let r = 0; r < 7; r++) {
+          const y = horizon + Math.pow(r / 6, 1.5) * (h - horizon);
+          lCtx.beginPath();
+          lCtx.moveTo(0, y);
+          lCtx.lineTo(w, y);
+          lCtx.stroke();
+        }
+
+        // Hangar silhouette & Helipad
+        lCtx.fillStyle = "#111827";
+        lCtx.fillRect(w * 0.08, horizon - 55, 140, 55);
+        lCtx.fillStyle = "#334155";
+        lCtx.fillRect(w * 0.08 + 18, horizon - 38, 104, 38);
+
+        // Rotating radar dish
+        const rx = w * 0.84, ry = horizon - 24;
+        lCtx.strokeStyle = "#64748b";
+        lCtx.lineWidth = 3;
+        lCtx.beginPath();
+        lCtx.moveTo(rx, horizon);
+        lCtx.lineTo(rx, ry);
+        lCtx.stroke();
+        lCtx.save();
+        lCtx.translate(rx, ry);
+        lCtx.rotate(Math.sin(lobbyTime * 1.4) * 0.8);
+        lCtx.strokeStyle = "#38bdf8";
+        lCtx.beginPath();
+        lCtx.arc(0, 0, 18, -0.9, 0.9);
+        lCtx.stroke();
+        lCtx.restore();
+
+        // Helipad circle
+        lCtx.save();
+        lCtx.translate(w * 0.72, h * 0.72);
+        lCtx.scale(1, 0.45);
+        lCtx.strokeStyle = "rgba(245, 158, 11, 0.5)";
+        lCtx.lineWidth = 4;
+        lCtx.beginPath();
+        lCtx.arc(0, 0, 58, 0, Math.PI * 2);
+        lCtx.stroke();
+        lCtx.fillStyle = "rgba(245, 158, 11, 0.45)";
+        lCtx.font = "bold 44px sans-serif";
+        lCtx.textAlign = "center";
+        lCtx.textBaseline = "middle";
+        lCtx.fillText("H", 0, 0);
+        lCtx.restore();
+      }
+
+      // =========================================================
+      // 6. BATTLE ENGINE
+      // =========================================================
+      const WAYPOINTS_NORM = [
+        [0.0, 0.22], [0.28, 0.22], [0.28, 0.72], [0.55, 0.72],
+        [0.55, 0.28], [0.80, 0.28], [0.80, 0.76], [1.0, 0.76]
+      ];
+
+      let battle = null;
+      let battleW = 800, battleH = 500;
+      let selectedUnitId = "rifleman";
+      let dockCategory = "All";
+      let selectedTower = null;
+      let hoverPos = null;
+
+      function getPathPoints() {
+        return WAYPOINTS_NORM.map(([nx, ny]) => ({ x: nx * battleW, y: ny * battleH }));
+      }
+
+      function distToSegment(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len2 = dx * dx + dy * dy;
+        if (len2 === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * dx + (py - y1) * dy) / len2;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      }
+
+      function isValidPlacement(x, y, unit) {
+        if (x < 24 || x > battleW - 24 || y < 24 || y > battleH - 24) return false;
+        const pts = getPathPoints();
+        const isAirUnit = unit.cat === "Heli" || unit.cat === "Air";
+        if (!isAirUnit) {
+          for (let i = 0; i < pts.length - 1; i++) {
+            if (distToSegment(x, y, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y) < 30) return false;
+          }
+        }
+        for (const t of battle.towers) {
+          if (Math.hypot(t.x - x, t.y - y) < 34) return false;
+        }
+        return true;
+      }
+
+      function startNewBattle(modeId, resumeData = null) {
+        const m = MODES[modeId] || MODES.normal;
+        if (resumeData) {
+          battle = resumeData;
+        } else {
+          battle = {
+            modeId,
+            cash: m.startCash,
+            hp: m.hp,
+            wave: 0,
+            speed: 1,
+            autoSkip: false,
+            autoTimer: 0,
+            waveActive: false,
+            spawnQueue: [],
+            spawnTimer: 0,
+            towers: [],
+            enemies: [],
+            projectiles: [],
+            particles: [],
+            floatTexts: [],
+            ended: false
+          };
+        }
+
+        selectedTower = null;
+        inspector.classList.add("hidden");
+        lobbyView.classList.add("hidden");
+        battleView.classList.remove("hidden");
+        lobbyStats.classList.add("hidden");
+        battleStats.classList.remove("hidden");
+        battleControls.classList.remove("hidden");
+        headerContext.textContent = m.name.toUpperCase();
+
+        resizeBattleCanvas();
+        renderDock();
+        updateBattleHUD();
+      }
+
+      function resizeBattleCanvas() {
+        const wrap = document.getElementById("battleWrap");
+        const rect = wrap.getBoundingClientRect();
+        battleW = Math.max(320, Math.floor(rect.width));
+        battleH = Math.max(260, Math.floor(rect.height));
+        battleCanvas.width = battleW;
+        battleCanvas.height = battleH;
+      }
+
+      function updateBattleHUD() {
+        if (!battle) return;
+        const m = MODES[battle.modeId];
+        lblCash.textContent = Math.floor(battle.cash).toLocaleString();
+        lblHP.textContent = Math.max(0, Math.floor(battle.hp));
+        lblWave.textContent = battle.wave;
+        lblMaxWave.textContent = battle.modeId === "endless" ? " (∞)" : "/" + m.waves;
+        btnSpeed.textContent = battle.speed + "x";
+        btnAutoSkip.textContent = "Auto: " + (battle.autoSkip ? "ON" : "OFF");
+        btnAutoSkip.classList.toggle("active-toggle", battle.autoSkip);
+        btnNextWave.disabled = battle.waveActive;
+      }
+
+      function renderDock() {
+        const cats = ["All", "Infantry", "Armor", "Heli", "Air", "Support"];
+        const dc = document.getElementById("dockCats");
+        dc.innerHTML = cats.map(c => `<button class="cat-pill ${dockCategory === c ? "active" : ""}" data-cat="${c}">${c}</button>`).join("");
+        dc.querySelectorAll(".cat-pill").forEach(b => b.addEventListener("click", () => {
+          dockCategory = b.dataset.cat;
+          renderDock();
+        }));
+
+        const unlockedUnits = UNITS.filter(u => save.unlocked.includes(u.id) && (dockCategory === "All" || u.cat === dockCategory));
+        const du = document.getElementById("dockUnits");
+        du.innerHTML = unlockedUnits.map(u => {
+          const cant = battle && battle.cash < u.cost;
+          return `
+            <button class="deploy-btn ${selectedUnitId === u.id ? "selected" : ""} ${cant ? "cant-afford" : ""}" data-id="${u.id}">
+              <div style="font-size:11px;font-weight:800;white-space:nowrap;">${u.name}</div>
+              <div style="font-size:10px;color:#bef264;font-weight:700;">$${u.cost} ${u.farm ? "• Farm" : u.air ? "• AA" : ""}</div>
+            </button>
+          `;
+        }).join("");
+
+        du.querySelectorAll(".deploy-btn").forEach(b => b.addEventListener("click", () => {
+          selectedUnitId = b.dataset.id;
+          selectedTower = null;
+          inspector.classList.add("hidden");
+          renderDock();
+        }));
+      }
+
+      function buildWaveQueue(waveNum) {
+        const m = MODES[battle.modeId];
+        const scale = (1 + waveNum * 0.22) * m.hpMult;
+        const count = 6 + Math.floor(waveNum * 1.9);
+        const q = [];
+        for (let i = 0; i < count; i++) {
+          let type = "infantry";
+          const r = Math.random();
+          if (waveNum >= 3 && r < 0.22) type = "apc";
+          if (waveNum >= 4 && r >= 0.22 && r < 0.36) type = "chopper"; // Air!
+          if (waveNum >= 6 && r >= 0.36 && r < 0.56) type = "tank";
+          if (waveNum >= 9 && r >= 0.56 && r < 0.68) type = "jet"; // Fast Air!
+          if (waveNum >= 12 && r >= 0.68 && r < 0.80) type = "heavy_tank";
+
+          const stats = {
+            infantry:   { hp: 45 * scale,  spd: 52 * m.spdMult,  reward: 12, dmg: 5,  air: false, color: "#4ade80", r: 8 },
+            apc:        { hp: 115 * scale, spd: 64 * m.spdMult,  reward: 20, dmg: 10, air: false, color: "#facc15", r: 11 },
+            tank:       { hp: 240 * scale, spd: 40 * m.spdMult,  reward: 32, dmg: 18, air: false, color: "#94a3b8", r: 13 },
+            heavy_tank: { hp: 520 * scale, spd: 32 * m.spdMult,  reward: 55, dmg: 25, air: false, color: "#475569", r: 15 },
+            chopper:    { hp: 145 * scale, spd: 72 * m.spdMult,  reward: 28, dmg: 14, air: true,  color: "#38bdf8", r: 12 },
+            jet:        { hp: 190 * scale, spd: 110 * m.spdMult, reward: 38, dmg: 16, air: true,  color: "#c084fc", r: 12 }
+          }[type];
+
+          q.push({ type, ...stats, maxHp: stats.hp });
+        }
+        if (waveNum % 5 === 0) {
+          const bossHp = 1200 * scale;
+          q.push({
+            type: "boss", hp: bossHp, maxHp: bossHp,
+            spd: 26 * m.spdMult, reward: 180, dmg: 45, air: false, color: "#ef4444", r: 20
+          });
+        }
+        return q;
+      }
+
+      function startNextWave() {
+        if (!battle || battle.waveActive || battle.ended) return;
+        AudioSys.init();
+        battle.wave++;
+        battle.waveActive = true;
+        battle.spawnQueue = buildWaveQueue(battle.wave);
+        battle.spawnTimer = 0;
+        AudioSys.beep(440, 0.15, "sawtooth", 0.05);
+        updateBattleHUD();
+      }
+
+      function saveBattleState() {
+        if (!battle || battle.ended) {
+          save.battle = null;
+        } else {
+          save.battle = battle;
+        }
+        writeSave();
+      }
+
+      function openInspector(t) {
+        selectedTower = t;
+        const u = UNITS.find(x => x.id === t.unitId);
+        inspName.textContent = `${u.name} (Lv ${t.level})`;
+        const upgCost = Math.floor(u.cost * 0.75 * t.level);
+        const sellVal = Math.floor(t.spent * 0.75);
+        inspStats.innerHTML = u.farm
+          ? `Income: +$${Math.floor(u.farm * (1 + (t.level - 1) * 0.6))}/wave`
+          : `DMG: ${Math.floor(t.dmg)} • RNG: ${Math.floor(t.range)}<br>Air: ${u.air ? "Yes" : "No"} • Kills: ${t.kills}`;
+        btnUpgradeTower.textContent = t.level >= 3 ? "Max Level" : `Upgrade ($${upgCost})`;
+        btnUpgradeTower.disabled = t.level >= 3 || battle.cash < upgCost;
+        btnTargetMode.textContent = "Target: " + t.targetMode;
+        btnSellTower.textContent = `Sell (+$${sellVal})`;
+        inspector.classList.remove("hidden");
+      }
+
+      function updateBattle(dt) {
+        if (!battle || battle.ended) return;
+        const simDt = dt * battle.speed;
+        const pts = getPathPoints();
+
+        // Spawning
+        if (battle.waveActive && battle.spawnQueue.length > 0) {
+          battle.spawnTimer -= simDt;
+          if (battle.spawnTimer <= 0) {
+            const next = battle.spawnQueue.shift();
+            battle.enemies.push({
+              ...next,
+              x: pts[0].x,
+              y: pts[0].y,
+              wp: 1,
+              slowTimer: 0
+            });
+            battle.spawnTimer = Math.max(0.28, 0.72 - battle.wave * 0.012);
+          }
+        }
+
+        // Enemies move
+        for (let i = battle.enemies.length - 1; i >= 0; i--) {
+          const e = battle.enemies[i];
+          if (e.slowTimer > 0) e.slowTimer -= simDt;
+          const spd = e.spd * (e.slowTimer > 0 ? 0.55 : 1);
+
+          if (e.air) {
+            // Air units fly straight across air corridor
+            e.x += spd * simDt;
+            e.y = battleH * 0.48 + Math.sin(e.x * 0.02) * 18;
+            if (e.x >= battleW + 10) {
+              battle.hp -= e.dmg;
+              battle.enemies.splice(i, 1);
+            }
+          } else {
+            const target = pts[e.wp];
+            if (!target) {
+              battle.hp -= e.dmg;
+              battle.enemies.splice(i, 1);
+              continue;
+            }
+            const dx = target.x - e.x, dy = target.y - e.y;
+            const d = Math.hypot(dx, dy);
+            if (d <= spd * simDt) {
+              e.x = target.x; e.y = target.y; e.wp++;
+            } else {
+              e.x += (dx / d) * spd * simDt;
+              e.y += (dy / d) * spd * simDt;
+            }
+          }
+        }
+
+        // Check defeat
+        if (battle.hp <= 0) {
+          battle.hp = 0;
+          battle.ended = true;
+          save.battle = null;
+          if (battle.modeId === "endless" && battle.wave > save.bestEndless) {
+            save.bestEndless = battle.wave;
+          }
+          writeSave();
+          document.getElementById("resTitle").textContent = "Base Overrun!";
+          document.getElementById("resDesc").textContent = `Reached Wave ${battle.wave} on ${MODES[battle.modeId].name}.`;
+          document.getElementById("resultModal").classList.remove("hidden");
+          updateBattleHUD();
+          return;
+        }
+
+        // Towers fire
+        for (const t of battle.towers) {
+          const u = UNITS.find(x => x.id === t.unitId);
+          if (u.farm) continue;
+
+          // Buff check from Field Officers
+          let rateMult = 1;
+          for (const other of battle.towers) {
+            const ou = UNITS.find(x => x.id === other.unitId);
+            if (ou.buffRate && Math.hypot(other.x - t.x, other.y - t.y) <= other.range) {
+              rateMult += ou.buffRate;
+            }
+          }
+
+          t.cd -= simDt * rateMult;
+          if (u.cat === "Air" || u.cat === "Heli") {
+            t.rotorAngle = (t.rotorAngle || 0) + simDt * 14;
+          }
+
+          if (t.cd <= 0) {
+            const canHitGround = u.ground !== false;
+            const candidates = battle.enemies.filter(e => {
+              if (e.air && !u.air) return false;
+              if (!e.air && !canHitGround) return false;
+              return Math.hypot(e.x - t.x, e.y - t.y) <= t.range;
+            });
+
+            if (candidates.length > 0) {
+              let target = candidates[0];
+              if (t.targetMode === "Strong") {
+                target = candidates.reduce((a, b) => (b.hp > a.hp ? b : a), candidates[0]);
+              } else if (t.targetMode === "Close") {
+                target = candidates.reduce((a, b) => (Math.hypot(b.x - t.x, b.y - t.y) < Math.hypot(a.x - t.x, a.y - t.y) ? b : a), candidates[0]);
+              }
+              t.angle = Math.atan2(target.y - t.y, target.x - t.x);
+              t.cd = t.rate;
+
+              battle.projectiles.push({
+                x: t.x, y: t.y, tx: target.x, ty: target.y,
+                target, dmg: t.dmg, splash: u.splash || 0, slow: u.slow || 0,
+                spd: 420, color: u.color, owner: t
+              });
+              AudioSys.beep(260 + (u.cost % 200), 0.04, "square", 0.02);
+            }
+          }
+        }
+
+        // Projectiles
+        for (let i = battle.projectiles.length - 1; i >= 0; i--) {
+          const p = battle.projectiles[i];
+          const tx = p.target && battle.enemies.includes(p.target) ? p.target.x : p.tx;
+          const ty = p.target && battle.enemies.includes(p.target) ? p.target.y : p.ty;
+          const dx = tx - p.x, dy = ty - p.y;
+          const d = Math.hypot(dx, dy);
+          if (d <= p.spd * simDt) {
+            // Impact
+            if (p.splash > 0) {
+              battle.particles.push({ x: tx, y: ty, r: p.splash, life: 0.25, color: "#fb923c" });
+              for (const e of battle.enemies) {
+                if (Math.hypot(e.x - tx, e.y - ty) <= p.splash) {
+                  e.hp -= p.dmg;
+                  if (p.slow) e.slowTimer = 2.2;
+                }
+              }
+            } else if (p.target && battle.enemies.includes(p.target)) {
+              p.target.hp -= p.dmg;
+              if (p.slow) p.target.slowTimer = 2.2;
+            }
+            battle.projectiles.splice(i, 1);
+          } else {
+            p.x += (dx / d) * p.spd * simDt;
+            p.y += (dy / d) * p.spd * simDt;
+          }
+        }
+
+        // Cleanup dead enemies
+        for (let i = battle.enemies.length - 1; i >= 0; i--) {
+          const e = battle.enemies[i];
+          if (e.hp <= 0) {
+            battle.cash += e.reward;
+            battle.particles.push({ x: e.x, y: e.y, r: e.r + 8, life: 0.22, color: "#fde047" });
+            battle.enemies.splice(i, 1);
+          }
+        }
+
+        // Particles & Floating Texts
+        for (let i = battle.particles.length - 1; i >= 0; i--) {
+          battle.particles[i].life -= simDt;
+          if (battle.particles[i].life <= 0) battle.particles.splice(i, 1);
+        }
+        for (let i = battle.floatTexts.length - 1; i >= 0; i--) {
+          const ft = battle.floatTexts[i];
+          ft.y -= 24 * simDt;
+          ft.life -= simDt;
+          if (ft.life <= 0) battle.floatTexts.splice(i, 1);
+        }
+
+        // Wave Complete Check
+        if (battle.waveActive && battle.spawnQueue.length === 0 && battle.enemies.length === 0) {
+          battle.waveActive = false;
+          // Wave bonus + Farm payouts
+          let waveCash = 60 + battle.wave * 12;
+          for (const t of battle.towers) {
+            const u = UNITS.find(x => x.id === t.unitId);
+            if (u.farm > 0) {
+              const income = Math.floor(u.farm * (1 + (t.level - 1) * 0.6));
+              waveCash += income;
+              battle.floatTexts.push({ x: t.x, y: t.y - 16, text: `+$${income}`, life: 1.4, color: "#fde047" });
+            }
+          }
+          battle.cash += waveCash;
+
+          if (battle.modeId === "endless") {
+            save.credits += MODES.endless.reward;
+            if (battle.wave > save.bestEndless) save.bestEndless = battle.wave;
+          }
+
+          const m = MODES[battle.modeId];
+          if (battle.modeId !== "endless" && battle.wave >= m.waves) {
+            battle.ended = true;
+            save.credits += m.reward;
+            save.clears[m.id] = true;
+            save.battle = null;
+            writeSave();
+            document.getElementById("resTitle").textContent = "Victory!";
+            document.getElementById("resDesc").textContent = `Cleared ${m.name} Mode! Earned 🎖️ ${m.reward} Command Credits.`;
+            document.getElementById("resultModal").classList.remove("hidden");
+          } else {
+            saveBattleState();
+            battle.autoTimer = 1.2;
+          }
+          renderDock();
+        }
+
+        // Autoskip
+        if (!battle.waveActive && battle.autoSkip && !battle.ended && battle.wave > 0) {
+          battle.autoTimer -= simDt;
+          if (battle.autoTimer <= 0) startNextWave();
+        }
+
+        updateBattleHUD();
+      }
+
+      function renderBattle() {
+        if (!battle) return;
+        const w = battleW, h = battleH;
+        // Tactical terrain
+        bCtx.fillStyle = "#2b3a2c";
+        bCtx.fillRect(0, 0, w, h);
+
+        // Subtle grid
+        bCtx.strokeStyle = "rgba(255,255,255,0.04)";
+        bCtx.lineWidth = 1;
+        for (let x = 0; x < w; x += 40) { bCtx.beginPath(); bCtx.moveTo(x, 0); bCtx.lineTo(x, h); bCtx.stroke(); }
+        for (let y = 0; y < h; y += 40) { bCtx.beginPath(); bCtx.moveTo(0, y); bCtx.lineTo(w, y); bCtx.stroke(); }
+
+        // Road
+        const pts = getPathPoints();
+        bCtx.lineCap = "round";
+        bCtx.lineJoin = "round";
+        bCtx.strokeStyle = "#4b5563";
+        bCtx.lineWidth = 40;
+        bCtx.beginPath();
+        pts.forEach((p, idx) => idx === 0 ? bCtx.moveTo(p.x, p.y) : bCtx.lineTo(p.x, p.y));
+        bCtx.stroke();
+
+        bCtx.strokeStyle = "#9ca3af";
+        bCtx.lineWidth = 2;
+        bCtx.setLineDash([10, 10]);
+        bCtx.beginPath();
+        pts.forEach((p, idx) => idx === 0 ? bCtx.moveTo(p.x, p.y) : bCtx.lineTo(p.x, p.y));
+        bCtx.stroke();
+        bCtx.setLineDash([]);
+
+        // Air corridor indicator
+        bCtx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+        bCtx.lineWidth = 24;
+        bCtx.beginPath();
+        bCtx.moveTo(0, h * 0.48);
+        bCtx.lineTo(w, h * 0.48);
+        bCtx.stroke();
+
+        // Placement preview
+        if (hoverPos && !selectedTower) {
+          const u = UNITS.find(x => x.id === selectedUnitId);
+          if (u) {
+            const valid = isValidPlacement(hoverPos.x, hoverPos.y, u) && battle.cash >= u.cost;
+            bCtx.save();
+            bCtx.fillStyle = valid ? "rgba(132, 204, 22, 0.14)" : "rgba(239, 68, 68, 0.14)";
+            bCtx.strokeStyle = valid ? "#84cc16" : "#ef4444";
+            bCtx.lineWidth = 1.5;
+            bCtx.beginPath();
+            bCtx.arc(hoverPos.x, hoverPos.y, u.range, 0, Math.PI * 2);
+            bCtx.fill();
+            bCtx.stroke();
+            bCtx.restore();
+          }
+        }
+
+        // Towers
+        for (const t of battle.towers) {
+          const u = UNITS.find(x => x.id === t.unitId);
+          if (selectedTower === t) {
+            bCtx.strokeStyle = "rgba(255,255,255,0.45)";
+            bCtx.fillStyle = "rgba(255,255,255,0.08)";
+            bCtx.lineWidth = 1.5;
+            bCtx.beginPath();
+            bCtx.arc(t.x, t.y, t.range, 0, Math.PI * 2);
+            bCtx.fill();
+            bCtx.stroke();
+          }
+
+          bCtx.save();
+          bCtx.translate(t.x, t.y);
+          if (u.shape === "tank" || u.shape === "artillery" || u.shape === "jeep") {
+            bCtx.fillStyle = "#1e293b";
+            bCtx.fillRect(-14, -10, 28, 20);
+            bCtx.fillStyle = u.color;
+            bCtx.fillRect(-12, -8, 24, 16);
+            bCtx.rotate(t.angle || 0);
+            bCtx.fillStyle = "#e2e8f0";
+            bCtx.fillRect(0, -2.5, 17, 5);
+            bCtx.beginPath();
+            bCtx.arc(0, 0, 7, 0, Math.PI * 2);
+            bCtx.fillStyle = u.color;
+            bCtx.fill();
+          } else if (u.shape === "heli") {
+            bCtx.rotate(t.angle || 0);
+            bCtx.fillStyle = u.color;
+            bCtx.beginPath();
+            bCtx.ellipse(0, 0, 14, 7, 0, 0, Math.PI * 2);
+            bCtx.fill();
+            bCtx.rotate(t.rotorAngle || 0);
+            bCtx.strokeStyle = "rgba(255,255,255,0.65)";
+            bCtx.lineWidth = 2;
+            bCtx.beginPath();
+            bCtx.moveTo(-17, 0); bCtx.lineTo(17, 0);
+            bCtx.moveTo(0, -17); bCtx.lineTo(0, 17);
+            bCtx.stroke();
+          } else if (u.shape === "plane") {
+            bCtx.rotate(t.angle || 0);
+            bCtx.fillStyle = u.color;
+            bCtx.beginPath();
+            bCtx.moveTo(16, 0);
+            bCtx.lineTo(-12, -14);
+            bCtx.lineTo(-6, 0);
+            bCtx.lineTo(-12, 14);
+            bCtx.closePath();
+            bCtx.fill();
+          } else if (u.shape === "farm") {
+            bCtx.fillStyle = "#334155";
+            bCtx.fillRect(-14, -14, 28, 28);
+            bCtx.fillStyle = u.color;
+            bCtx.fillRect(-10, -10, 20, 20);
+            bCtx.fillStyle = "#fff";
+            bCtx.font = "bold 13px sans-serif";
+            bCtx.textAlign = "center";
+            bCtx.textBaseline = "middle";
+            bCtx.fillText("$", 0, 1);
+          } else {
+            bCtx.fillStyle = u.color;
+            bCtx.beginPath();
+            bCtx.arc(0, 0, 11, 0, Math.PI * 2);
+            bCtx.fill();
+            bCtx.rotate(t.angle || 0);
+            bCtx.strokeStyle = "#f8fafc";
+            bCtx.lineWidth = 3;
+            bCtx.beginPath();
+            bCtx.moveTo(0, 0);
+            bCtx.lineTo(13, 0);
+            bCtx.stroke();
+          }
+          bCtx.restore();
+
+          // Level stars
+          if (t.level > 1) {
+            bCtx.fillStyle = "#fde047";
+            bCtx.font = "bold 10px sans-serif";
+            bCtx.textAlign = "center";
+            bCtx.fillText("★".repeat(t.level - 1), t.x, t.y + 20);
+          }
+        }
+
+        // Enemies
+        for (const e of battle.enemies) {
+          bCtx.save();
+          bCtx.translate(e.x, e.y);
+          bCtx.fillStyle = e.color;
+          if (e.air) {
+            bCtx.beginPath();
+            bCtx.moveTo(e.r + 4, 0);
+            bCtx.lineTo(-e.r, -e.r * 0.8);
+            bCtx.lineTo(-e.r * 0.4, 0);
+            bCtx.lineTo(-e.r, e.r * 0.8);
+            bCtx.closePath();
+            bCtx.fill();
+          } else {
+            bCtx.beginPath();
+            bCtx.arc(0, 0, e.r, 0, Math.PI * 2);
+            bCtx.fill();
+          }
+          // HP bar
+          const bw = e.r * 2.2;
+          bCtx.fillStyle = "rgba(0,0,0,0.65)";
+          bCtx.fillRect(-bw / 2, -e.r - 8, bw, 4);
+          bCtx.fillStyle = "#22c55e";
+          bCtx.fillRect(-bw / 2, -e.r - 8, bw * Math.max(0, e.hp / e.maxHp), 4);
+          bCtx.restore();
+        }
+
+        // Projectiles & Particles
+        for (const p of battle.projectiles) {
+          bCtx.fillStyle = p.color;
+          bCtx.beginPath();
+          bCtx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+        for (const pt of battle.particles) {
+          bCtx.save();
+          bCtx.globalAlpha = Math.max(0, pt.life * 2.5);
+          bCtx.fillStyle = pt.color;
+          bCtx.beginPath();
+          bCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.restore();
+        }
+        for (const ft of battle.floatTexts) {
+          bCtx.save();
+          bCtx.globalAlpha = Math.min(1, ft.life);
+          bCtx.fillStyle = ft.color;
+          bCtx.font = "bold 13px sans-serif";
+          bCtx.textAlign = "center";
+          bCtx.fillText(ft.text, ft.x, ft.y);
+          bCtx.restore();
+        }
+      }
+
+      // =========================================================
+      // 7. EVENT LISTENERS
+      // =========================================================
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const tab = btn.dataset.tab;
+          document.getElementById("tabDeploy").classList.toggle("hidden", tab !== "deploy");
+          document.getElementById("tabSummon").classList.toggle("hidden", tab !== "summon");
+          document.getElementById("tabArmory").classList.toggle("hidden", tab !== "armory");
+        });
+      });
+
+      document.getElementById("btnSummon1").addEventListener("click", () => summonUnits(1, 100));
+      document.getElementById("btnSummon5").addEventListener("click", () => summonUnits(5, 450));
+      document.getElementById("btnLaunchBattle").addEventListener("click", () => startNewBattle(selectedMode));
+      btnResumeSaved.addEventListener("click", () => {
+        if (save.battle) startNewBattle(save.battle.modeId, save.battle);
+      });
+
+      btnNextWave.addEventListener("click", startNextWave);
+      btnSpeed.addEventListener("click", () => {
+        if (!battle) return;
+        battle.speed = battle.speed === 1 ? 2 : battle.speed === 2 ? 3 : 1;
+        updateBattleHUD();
+      });
+      btnAutoSkip.addEventListener("click", () => {
+        if (!battle) return;
+        battle.autoSkip = !battle.autoSkip;
+        updateBattleHUD();
+      });
+      document.getElementById("btnBackLobby").addEventListener("click", () => {
+        saveBattleState();
+        battleView.classList.add("hidden");
+        lobbyView.classList.remove("hidden");
+        battleStats.classList.add("hidden");
+        battleControls.classList.add("hidden");
+        lobbyStats.classList.remove("hidden");
+        headerContext.textContent = "LOBBY";
+        renderLobbyStats();
+        renderModeCards();
+      });
+
+      battleCanvas.addEventListener("pointermove", e => {
+        const r = battleCanvas.getBoundingClientRect();
+        hoverPos = { x: e.clientX - r.left, y: e.clientY - r.top };
+      });
+      battleCanvas.addEventListener("pointerleave", () => { hoverPos = null; });
+      battleCanvas.addEventListener("pointerdown", e => {
+        if (!battle || battle.ended) return;
+        AudioSys.init();
+        const r = battleCanvas.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+
+        // Check existing tower click
+        for (const t of battle.towers) {
+          if (Math.hypot(t.x - x, t.y - y) < 20) {
+            openInspector(t);
+            return;
+          }
+        }
+        selectedTower = null;
+        inspector.classList.add("hidden");
+
+        // Place new tower
+        const u = UNITS.find(un => un.id === selectedUnitId);
+        if (!u) return;
+        if (battle.cash < u.cost) { showToast("Not enough cash!"); return; }
+        if (!isValidPlacement(x, y, u)) { showToast("Invalid placement!"); return; }
+
+        battle.cash -= u.cost;
+        battle.towers.push({
+          unitId: u.id, x, y,
+          level: 1, spent: u.cost,
+          dmg: u.dmg, range: u.range, rate: u.rate,
+          cd: 0, angle: 0, targetMode: "First", kills: 0
+        });
+        AudioSys.beep(380, 0.08, "triangle", 0.07);
+        saveBattleState();
+        renderDock();
+        updateBattleHUD();
+      });
+
+      document.getElementById("btnCloseInsp").addEventListener("click", () => {
+        selectedTower = null;
+        inspector.classList.add("hidden");
+      });
+
+      btnUpgradeTower.addEventListener("click", () => {
+        if (!selectedTower || selectedTower.level >= 3) return;
+        const u = UNITS.find(x => x.id === selectedTower.unitId);
+        const cost = Math.floor(u.cost * 0.75 * selectedTower.level);
+        if (battle.cash < cost) return;
+        battle.cash -= cost;
+        selectedTower.spent += cost;
+        selectedTower.level++;
+        selectedTower.dmg *= 1.45;
+        selectedTower.range *= 1.08;
+        selectedTower.rate *= 0.88;
+        openInspector(selectedTower);
+        renderDock();
+        updateBattleHUD();
+      });
+
+      btnTargetMode.addEventListener("click", () => {
+        if (!selectedTower) return;
+        const order = ["First", "Strong", "Close"];
+        selectedTower.targetMode = order[(order.indexOf(selectedTower.targetMode) + 1) % order.length];
+        openInspector(selectedTower);
+      });
+
+      btnSellTower.addEventListener("click", () => {
+        if (!selectedTower) return;
+        battle.cash += Math.floor(selectedTower.spent * 0.75);
+        battle.towers = battle.towers.filter(t => t !== selectedTower);
+        selectedTower = null;
+        inspector.classList.add("hidden");
+        renderDock();
+        updateBattleHUD();
+      });
+
+      btnMute.addEventListener("click", () => {
+        AudioSys.init();
+        AudioSys.muted = !AudioSys.muted;
+        btnMute.textContent = AudioSys.muted ? "🔇" : "🔊";
+      });
+
+      // Result Modal
+      document.getElementById("btnResRetry").addEventListener("click", () => {
+        document.getElementById("resultModal").classList.add("hidden");
+        startNewBattle(battle.modeId);
+      });
+      document.getElementById("btnResLobby").addEventListener("click", () => {
+        document.getElementById("resultModal").classList.add("hidden");
+        document.getElementById("btnBackLobby").click();
+      });
+
+      // Admin Panel (Code: 0321)
+      let adminUnlocked = false;
+      const adminModal = document.getElementById("adminModal");
+      document.getElementById("btnOpenAdmin").addEventListener("click", () => {
+        document.getElementById("adminError").textContent = "";
+        adminModal.classList.remove("hidden");
+      });
+      document.getElementById("btnCloseAdmin").addEventListener("click", () => adminModal.classList.add("hidden"));
+      document.getElementById("btnUnlockAdmin").addEventListener("click", () => {
+        const val = document.getElementById("adminCodeInput").value.trim();
+        if (val === ADMIN_CODE) {
+          adminUnlocked = true;
+          document.getElementById("adminLockView").classList.add("hidden");
+          document.getElementById("adminPanelView").classList.remove("hidden");
+        } else {
+          document.getElementById("adminError").textContent = "Invalid authorization code.";
+        }
+      });
+
+      document.getElementById("admCash").addEventListener("click", () => {
+        if (!adminUnlocked || !battle) return;
+        battle.cash += 5000;
+        updateBattleHUD();
+        renderDock();
+        showToast("+$5,000 Battle Cash");
+      });
+      document.getElementById("admCredits").addEventListener("click", () => {
+        if (!adminUnlocked) return;
+        save.credits += 1000;
+        writeSave();
+        renderLobbyStats();
+        showToast("+1,000 Command Credits");
+      });
+      document.getElementById("admUnlockAll").addEventListener("click", () => {
+        if (!adminUnlocked) return;
+        save.unlocked = UNITS.map(u => u.id);
+        writeSave();
+        renderLobbyStats();
+        renderArmory();
+        if (battle) renderDock();
+        showToast("All 36 Units Unlocked!");
+      });
+      document.getElementById("admSkipWave").addEventListener("click", () => {
+        if (!adminUnlocked || !battle) return;
+        battle.enemies = [];
+        battle.spawnQueue = [];
+        if (!battle.waveActive) startNextWave();
+        battle.enemies = [];
+        battle.spawnQueue = [];
+        showToast("Wave Skipped!");
+      });
+      document.getElementById("admGodMode").addEventListener("click", () => {
+        if (!adminUnlocked || !battle) return;
+        battle.hp = 9999;
+        updateBattleHUD();
+        showToast("God Mode: 9,999 HP");
+      });
+      document.getElementById("admClearEnemies").addEventListener("click", () => {
+        if (!adminUnlocked || !battle) return;
+        battle.enemies = [];
+        showToast("All active enemies neutralized!");
+      });
+      document.getElementById("admSpawnBoss").addEventListener("click", () => {
+        if (!adminUnlocked || !battle) return;
+        const pts = getPathPoints();
+        battle.enemies.push({
+          type: "boss", hp: 4500, maxHp: 4500, spd: 28, reward: 300, dmg: 50,
+          air: false, color: "#ef4444", r: 22, x: pts[0].x, y: pts[0].y, wp: 1, slowTimer: 0
+        });
+        showToast("Titan Boss Deployed!");
+      });
+      document.getElementById("admResetSave").addEventListener("click", () => {
+        if (!adminUnlocked) return;
+        save = defaultSave();
+        writeSave();
+        renderLobbyStats();
+        renderModeCards();
+        renderArmory();
+        showToast("Save data reset.");
+      });
+
+      // Main Loop
+      let lastTs = 0;
+      let frameAnim = null;
+      function mainLoop(ts) {
+        const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+        lastTs = ts;
+        drawLobbyBackground(dt);
+        if (!battleView.classList.contains("hidden")) {
+          updateBattle(dt);
+          renderBattle();
+        }
+        frameAnim = requestAnimationFrame(mainLoop);
+      }
+
+      window.addEventListener("resize", () => {
+        if (!battleView.classList.contains("hidden")) resizeBattleCanvas();
+      });
+
+      window.onload = () => {
+        renderLobbyStats();
+        renderModeCards();
+        renderArmory();
+        if (frameAnim) cancelAnimationFrame(frameAnim);
+        frameAnim = requestAnimationFrame(mainLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
