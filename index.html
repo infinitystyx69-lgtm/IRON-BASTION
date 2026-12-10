@@ -34,7 +34,6 @@
 
     .hidden { display: none !important; }
 
-    /* App Layout */
     .app {
       width: 100%;
       height: 100dvh;
@@ -114,8 +113,9 @@
       white-space: nowrap;
     }
 
-    .btn:hover { background: #243044; }
-    .btn:active { transform: scale(0.96); }
+    .btn:hover:not(:disabled) { background: #243044; }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn.primary {
       background: linear-gradient(135deg, #84cc16, #65a30d);
       color: #090d16;
@@ -204,12 +204,12 @@
     }
 
     .lobby-panel {
-      background: rgba(13, 19, 31, 0.88);
+      background: rgba(13, 19, 31, 0.9);
       backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px;
-      max-width: 980px;
+      max-width: 1020px;
       width: 100%;
       margin: 10px auto;
       max-height: calc(100dvh - 140px);
@@ -239,46 +239,81 @@
     .mode-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
     .mode-meta { font-size: 11px; color: var(--muted); line-height: 1.35; }
 
-    /* Summon Hangar */
-    .summon-box {
+    /* Crates & Hover Odds Tooltip */
+    .crate-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .crate-card {
+      position: relative;
+      background: var(--panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 12px;
+      text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      text-align: center;
-      gap: 12px;
-      padding: 10px 0;
+      gap: 6px;
+      transition: border-color 0.15s, transform 0.15s;
     }
 
-    .crate-stage {
-      width: 150px;
-      height: 110px;
-      border-radius: 16px;
-      background: radial-gradient(circle, rgba(245,158,11,0.22), rgba(15,23,42,0.9));
-      border: 2px dashed rgba(245, 158, 11, 0.5);
+    .crate-card:hover { border-color: var(--amber); transform: translateY(-2px); }
+
+    .crate-info-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 46px;
-      transition: transform 0.25s;
+      cursor: help;
     }
 
-    .crate-stage.shake {
-      animation: crateShake 0.45s ease;
+    .crate-tooltip {
+      position: absolute;
+      top: 34px;
+      right: 8px;
+      width: 176px;
+      background: rgba(9, 13, 22, 0.97);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 11px;
+      text-align: left;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-4px);
+      transition: opacity 0.15s, transform 0.15s;
+      z-index: 25;
     }
 
-    @keyframes crateShake {
-      0%, 100% { transform: rotate(0deg) scale(1); }
-      25% { transform: rotate(-6deg) scale(1.06); }
-      50% { transform: rotate(6deg) scale(1.1); }
-      75% { transform: rotate(-4deg) scale(1.05); }
+    .crate-info-badge:hover + .crate-tooltip,
+    .crate-card:hover .crate-tooltip {
+      opacity: 1;
+      transform: translateY(0);
     }
+
+    .crate-icon { font-size: 36px; }
 
     .summon-results {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
-      width: 100%;
+      margin-top: 10px;
     }
 
     .unit-chip {
@@ -286,12 +321,47 @@
       border: 1.5px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
-      min-width: 120px;
+      min-width: 125px;
       text-align: left;
       font-size: 11px;
     }
 
-    /* Armory Grid */
+    /* Inventory / Loadout Bar */
+    .loadout-bar {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .loadout-slots {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .slot-box {
+      min-width: 105px;
+      height: 46px;
+      border-radius: 8px;
+      border: 1.5px dashed rgba(148, 163, 184, 0.35);
+      background: rgba(26, 35, 51, 0.7);
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .slot-box.filled {
+      border-style: solid;
+      border-color: var(--olive);
+      background: rgba(132, 204, 22, 0.14);
+    }
+
     .filter-row {
       display: flex;
       gap: 6px;
@@ -301,7 +371,7 @@
 
     .armory-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
       gap: 8px;
     }
 
@@ -316,12 +386,39 @@
       font-size: 11px;
     }
 
-    .armory-card.locked { opacity: 0.48; filter: grayscale(0.7); }
+    .armory-card.equipped { border-color: var(--olive); background: rgba(132, 204, 22, 0.1); }
+    .armory-card.locked { opacity: 0.45; filter: grayscale(0.7); }
 
     .rarity-common { color: #cbd5e1; }
     .rarity-rare { color: #38bdf8; }
     .rarity-epic { color: #c084fc; }
     .rarity-legendary { color: #fbbf24; }
+
+    /* Endless Rank Milestones */
+    .rank-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+    }
+
+    .milestone-pill {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .milestone-pill.unlocked {
+      background: rgba(132, 204, 22, 0.16);
+      border-color: var(--olive);
+      color: #bef264;
+      font-weight: 700;
+    }
 
     /* Battle View */
     .battle-view {
@@ -346,75 +443,79 @@
       touch-action: none;
     }
 
-    /* Bottom Unit Dock */
+    /* Abilities Overlay in Battle */
+    .ability-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      display: flex;
+      gap: 8px;
+      z-index: 15;
+    }
+
+    .ability-btn {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid var(--sky);
+      color: #fff;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .ability-btn.smite { border-color: var(--amber); color: #fde047; }
+    .ability-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Bottom Hotbar Dock (5-7 slots only) */
     .unit-dock {
-      height: 112px;
+      height: 84px;
       background: rgba(15, 23, 42, 0.96);
       border-top: 1px solid var(--border);
       display: flex;
-      flex-direction: column;
-      padding: 6px 10px;
-      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      gap: 8px;
       z-index: 20;
       flex-shrink: 0;
-    }
-
-    .dock-cats {
-      display: flex;
-      gap: 6px;
       overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .dock-cats::-webkit-scrollbar { display: none; }
-
-    .cat-pill {
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .cat-pill.active {
-      background: rgba(132, 204, 22, 0.22);
-      border-color: var(--olive);
-      color: #bef264;
-    }
-
-    .dock-units {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 2px;
     }
 
     .deploy-btn {
-      min-width: 106px;
+      min-width: 112px;
+      height: 62px;
       background: var(--panel-2);
       border: 1.5px solid var(--border);
       border-radius: 10px;
-      padding: 6px 8px;
+      padding: 6px 9px;
       color: var(--text);
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      justify-content: center;
       gap: 2px;
       flex-shrink: 0;
       text-align: left;
+      position: relative;
     }
 
     .deploy-btn.selected {
       border-color: var(--olive);
-      background: rgba(132, 204, 22, 0.16);
+      background: rgba(132, 204, 22, 0.18);
     }
 
     .deploy-btn.cant-afford { opacity: 0.45; }
+
+    .slot-num {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 800;
+    }
 
     /* Tower Inspector Popup */
     .inspector {
@@ -432,7 +533,7 @@
       box-shadow: 0 12px 30px rgba(0,0,0,0.5);
     }
 
-    /* Modals (Admin & Game Over) */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -465,7 +566,7 @@
       margin: 10px 0;
     }
 
-    input[type="password"], input[type="number"], input[type="text"] {
+    input[type="password"] {
       flex: 1;
       background: #0b0f17;
       border: 1px solid var(--border);
@@ -485,7 +586,7 @@
 
     .toast {
       position: fixed;
-      bottom: 124px;
+      bottom: 96px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(15, 23, 42, 0.95);
@@ -511,7 +612,8 @@
 
       <div class="hud-stats" id="lobbyStats">
         <div class="stat-pill">🎖️ <span id="lblCredits">300</span> Credits</div>
-        <div class="stat-pill">🔓 <span id="lblUnlocked">8</span>/36 Units</div>
+        <div class="stat-pill">♾️ Rank <span id="lblEndlessRank">0</span></div>
+        <div class="stat-pill">🔓 <span id="lblUnlocked">8</span>/36</div>
       </div>
 
       <div class="hud-stats hidden" id="battleStats">
@@ -539,8 +641,8 @@
         <div class="lobby-nav">
           <div class="tab-bar">
             <button class="tab-btn active" data-tab="deploy">⚔️ Deploy &amp; Modes</button>
-            <button class="tab-btn" data-tab="summon">📦 Summon Hangar</button>
-            <button class="tab-btn" data-tab="armory">🪖 Armory (36 Units)</button>
+            <button class="tab-btn" data-tab="summon">📦 Supply Crates</button>
+            <button class="tab-btn" data-tab="armory">🎒 Inventory &amp; Index</button>
           </div>
           <button class="btn primary hidden" id="btnResumeSaved">▶ Resume Saved Battle</button>
         </div>
@@ -550,29 +652,35 @@
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div>
               <h2 style="margin:0;font-size:18px;">Select Operation Difficulty</h2>
-              <div style="font-size:12px;color:var(--muted);">Earn Command Credits from waves to summon new tanks, choppers, planes &amp; farms.</div>
+              <div style="font-size:12px;color:var(--muted);">Equip up to <span id="lblMaxSlots">5</span> units in Inventory &amp; Index. Push Endless Ranks to unlock more slots &amp; abilities!</div>
             </div>
             <button class="btn primary" id="btnLaunchBattle" style="padding:10px 18px;font-size:14px;">Deploy to Battlefield →</button>
           </div>
           <div class="mode-cards" id="modeCards"></div>
+          <div class="rank-strip" id="rankMilestones"></div>
         </div>
 
-        <!-- Summon Hangar Tab -->
+        <!-- Crates Tab -->
         <div class="lobby-panel hidden" id="tabSummon">
-          <div class="summon-box">
-            <h2 style="margin:0;font-size:18px;">Tactical Requisition Hangar</h2>
-            <div style="font-size:12px;color:var(--muted);">Summon new military units! Duplicates refund 40 Credits.</div>
-            <div class="crate-stage" id="crateStage">📦</div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
-              <button class="btn primary" id="btnSummon1">Summon x1 (100 Credits)</button>
-              <button class="btn amber" id="btnSummon5">Summon x5 (450 Credits)</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2 style="margin:0;font-size:18px;">Tactical Supply Crates</h2>
+              <div style="font-size:12px;color:var(--muted);">Hover over any crate's <strong>?</strong> badge to inspect rarity odds. Duplicates refund 40% Credits.</div>
             </div>
-            <div class="summon-results" id="summonResults"></div>
           </div>
+          <div class="crate-grid" id="crateGrid"></div>
+          <div class="summon-results" id="summonResults"></div>
         </div>
 
-        <!-- Armory Tab -->
+        <!-- Inventory & Index Tab -->
         <div class="lobby-panel hidden" id="tabArmory">
+          <div class="loadout-bar">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:13px;">Active Hotbar Loadout (<span id="lblLoadoutCount">5</span>/<span id="lblLoadoutCap">5</span> Slots)</strong>
+              <span style="font-size:11px;color:var(--muted);">Click a slot to remove, or click Equip on any owned unit below</span>
+            </div>
+            <div class="loadout-slots" id="loadoutSlots"></div>
+          </div>
           <div class="filter-row" id="armoryFilters"></div>
           <div class="armory-grid" id="armoryGrid"></div>
         </div>
@@ -583,6 +691,12 @@
     <div class="battle-view hidden" id="battleView">
       <div class="canvas-wrap" id="battleWrap">
         <canvas id="battleCanvas"></canvas>
+
+        <!-- Endless Rank Abilities -->
+        <div class="ability-bar" id="abilityBar">
+          <button class="ability-btn hidden" id="btnAbilityEmergency">🚽 Emergency Pushback (3)</button>
+          <button class="ability-btn smite hidden" id="btnAbilitySmite">⚡ Smite</button>
+        </div>
 
         <!-- Tower Inspector -->
         <div class="inspector hidden" id="inspector">
@@ -599,11 +713,8 @@
         </div>
       </div>
 
-      <!-- Bottom Deploy Dock -->
-      <div class="unit-dock">
-        <div class="dock-cats" id="dockCats"></div>
-        <div class="dock-units" id="dockUnits"></div>
-      </div>
+      <!-- Hotbar Dock (5-7 Equipped Slots) -->
+      <div class="unit-dock" id="dockUnits"></div>
     </div>
   </div>
 
@@ -617,7 +728,7 @@
       <div id="adminLockView">
         <p style="font-size:12px;color:var(--muted);margin:6px 0;">Enter authorization code to unlock command overrides.</p>
         <div class="input-row">
-          <input type="password" id="adminCodeInput" placeholder="Enter code (e.g. 0321)" maxlength="10" />
+          <input type="password" id="adminCodeInput" placeholder="Enter code (0321)" maxlength="10" />
           <button class="btn amber" id="btnUnlockAdmin">Unlock</button>
         </div>
         <div id="adminError" style="color:#fca5a5;font-size:12px;"></div>
@@ -628,11 +739,12 @@
           <button class="btn primary" id="admCash">+5,000 Battle Cash</button>
           <button class="btn amber" id="admCredits">+1,000 Credits</button>
           <button class="btn" id="admUnlockAll">Unlock All 36 Units</button>
+          <button class="btn" id="admRankUp">+5 Endless Ranks</button>
           <button class="btn" id="admSkipWave">Skip +1 Wave</button>
           <button class="btn" id="admGodMode">God Mode (9999 HP)</button>
           <button class="btn" id="admClearEnemies">Nuke Active Enemies</button>
           <button class="btn" id="admSpawnBoss">Spawn Titan Boss</button>
-          <button class="btn danger" id="admResetSave">Reset All Save Data</button>
+          <button class="btn danger" id="admResetSave" style="grid-column: span 2;">Reset All Save Data</button>
         </div>
       </div>
     </div>
@@ -671,9 +783,9 @@
         { id:"officer", name:"Field Officer", cat:"Infantry", rarity:"legendary", cost:300, dmg:18, range:130, rate:0.5, air:true, splash:0, farm:0, buffRate:0.22, color:"#eab308", shape:"infantry", desc:"Boosts nearby units' fire rate +22%." },
 
         // ARMOR & VEHICLES (10)
-        { id:"humvee", name:"Humvee M2", cat:"Armor", rarity:"common", cost:220, dmg:16, range:145, rate:0.22, air:true, splash:0, farm:0, color:"#a3a375", shape:"jeep", starter:true, desc:"Armored 4x4 with .50 cal turret." },
+        { id:"humvee", name:"Humvee M2", cat:"Armor", rarity:"common", cost:220, dmg:16, range:145, rate:0.22, air:true, splash:0, farm:0, color:"#a3a375", shape:"jeep", desc:"Armored 4x4 with .50 cal turret." },
         { id:"bradley", name:"Bradley IFV", cat:"Armor", rarity:"rare", cost:330, dmg:28, range:160, rate:0.32, air:true, splash:18, farm:0, color:"#857f57", shape:"tank", desc:"25mm autocannon infantry fighting vehicle." },
-        { id:"light_tank", name:"Light Tank", cat:"Armor", rarity:"common", cost:360, dmg:65, range:155, rate:0.9, air:false, splash:24, farm:0, color:"#6b7280", shape:"tank", starter:true, desc:"Fast-turret 75mm reconnaissance tank." },
+        { id:"light_tank", name:"Light Tank", cat:"Armor", rarity:"common", cost:360, dmg:65, range:155, rate:0.9, air:false, splash:24, farm:0, color:"#6b7280", shape:"tank", desc:"Fast-turret 75mm reconnaissance tank." },
         { id:"abrams", name:"M1A2 Abrams", cat:"Armor", rarity:"epic", cost:540, dmg:155, range:185, rate:1.25, air:false, splash:36, farm:0, color:"#9ca3af", shape:"tank", desc:"Main battle tank with 120mm cannon." },
         { id:"gepard", name:"Gepard AA", cat:"Armor", rarity:"rare", cost:420, dmg:22, range:200, rate:0.14, air:true, ground:true, splash:0, farm:0, color:"#38bdf8", shape:"tank", desc:"Twin 35mm radar-guided flak tank." },
         { id:"mlrs", name:"M270 MLRS", cat:"Armor", rarity:"epic", cost:640, dmg:85, range:260, rate:1.9, air:false, splash:72, farm:0, color:"#d97706", shape:"artillery", desc:"Multiple launch rocket saturation." },
@@ -683,7 +795,7 @@
         { id:"railgun", name:"Railgun Mk.II", cat:"Armor", rarity:"legendary", cost:1250, dmg:520, range:300, rate:2.1, air:true, splash:20, farm:0, color:"#22d3ee", shape:"tank", desc:"Hyper-velocity electromagnetic cannon." },
 
         // HELICOPTERS (6)
-        { id:"little_bird", name:"AH-6 Little Bird", cat:"Heli", rarity:"common", cost:300, dmg:15, range:165, rate:0.18, air:true, splash:0, farm:0, color:"#4b5563", shape:"heli", starter:true, desc:"Agile twin-minigun scout chopper." },
+        { id:"little_bird", name:"AH-6 Little Bird", cat:"Heli", rarity:"common", cost:300, dmg:15, range:165, rate:0.18, air:true, splash:0, farm:0, color:"#4b5563", shape:"heli", desc:"Agile twin-minigun scout chopper." },
         { id:"huey", name:"UH-1 Gunship", cat:"Heli", rarity:"rare", cost:420, dmg:34, range:175, rate:0.45, air:true, splash:30, farm:0, color:"#4d7c0f", shape:"heli", desc:"Rocket pods and door gunners." },
         { id:"apache", name:"AH-64 Apache", cat:"Heli", rarity:"epic", cost:660, dmg:88, range:205, rate:0.65, air:true, splash:42, farm:0, color:"#334155", shape:"heli", desc:"Hellfire missiles & 30mm chain gun." },
         { id:"blackhawk", name:"UH-60 Black Hawk", cat:"Heli", rarity:"rare", cost:480, dmg:28, range:180, rate:0.3, air:true, splash:25, slow:0.3, farm:0, color:"#1e293b", shape:"heli", desc:"Suppresses & slows advancing columns." },
@@ -705,16 +817,39 @@
         { id:"phalanx", name:"Phalanx CIWS", cat:"Support", rarity:"legendary", cost:480, dmg:14, range:175, rate:0.08, air:true, splash:0, farm:0, color:"#e2e8f0", shape:"turret", desc:"Ultra-rapid 20mm Gatling defense." }
       ];
 
+      const CRATES = [
+        {
+          id: "standard", name: "Standard Supply", icon: "📦", cost: 100,
+          desc: "Basic infantry & light armor requisitions.",
+          odds: { common: 65, rare: 25, epic: 8, legendary: 2 }
+        },
+        {
+          id: "tactical", name: "Tactical Recon", icon: "🧰", cost: 220,
+          desc: "Higher chance for Rare & Epic vehicles.",
+          odds: { common: 35, rare: 40, epic: 20, legendary: 5 }
+        },
+        {
+          id: "specops", name: "Spec-Ops Drop", icon: "🪖", cost: 450,
+          desc: "Guaranteed Rare+ with strong Epic odds.",
+          odds: { common: 0, rare: 48, epic: 38, legendary: 14 }
+        },
+        {
+          id: "mythic", name: "Apex Air-Drop", icon: "🛰️", cost: 850,
+          desc: "Elite orbital drop for Legendary firepower.",
+          odds: { common: 0, rare: 15, epic: 50, legendary: 35 }
+        }
+      ];
+
       const MODES = {
         easy:       { id:"easy",       name:"Easy",       waves:15, startCash:850,  hp:150, hpMult:0.75, spdMult:0.85, reward:80,  desc:"15 Waves • Relaxed pace" },
         normal:     { id:"normal",     name:"Normal",     waves:20, startCash:700,  hp:120, hpMult:1.0,  spdMult:1.0,  reward:120, desc:"20 Waves • Standard ops" },
         medium:     { id:"medium",     name:"Medium",     waves:25, startCash:650,  hp:100, hpMult:1.25, spdMult:1.08, reward:160, desc:"25 Waves • Armored push" },
         hard:       { id:"hard",       name:"Hard",       waves:30, startCash:600,  hp:80,  hpMult:1.6,  spdMult:1.18, reward:240, desc:"30 Waves • Heavy resistance" },
         impossible: { id:"impossible", name:"Impossible", waves:35, startCash:550,  hp:40,  hpMult:2.35, spdMult:1.3,  reward:450, desc:"35 Waves • Extreme threat" },
-        endless:    { id:"endless",    name:"Endless",    waves:9999, startCash:750, hp:100, hpMult:1.1, spdMult:1.05, reward:25, desc:"Infinite Waves • +Credits/wave" }
+        endless:    { id:"endless",    name:"Endless",    waves:9999, startCash:750, hp:100, hpMult:1.1, spdMult:1.05, reward:25, desc:"Infinite Waves • +Rank & Credits/wave" }
       };
 
-      const SAVE_KEY = "iron_bastion_save_v1";
+      const SAVE_KEY = "iron_bastion_save_v2";
       const ADMIN_CODE = "0321";
 
       // =========================================================
@@ -747,14 +882,16 @@
       };
 
       // =========================================================
-      // 3. SAVE / LOAD STATE
+      // 3. SAVE / LOAD STATE & ENDLESS RANKS
       // =========================================================
       function defaultSave() {
+        const starters = UNITS.filter(u => u.starter).map(u => u.id);
         return {
           credits: 300,
-          unlocked: UNITS.filter(u => u.starter).map(u => u.id),
+          unlocked: starters,
+          loadout: starters.slice(0, 5),
           clears: {},
-          bestEndless: 0,
+          endlessRank: 0,
           battle: null
         };
       }
@@ -769,6 +906,9 @@
             if (!Array.isArray(save.unlocked) || save.unlocked.length === 0) {
               save.unlocked = UNITS.filter(u => u.starter).map(u => u.id);
             }
+            if (!Array.isArray(save.loadout) || save.loadout.length === 0) {
+              save.loadout = save.unlocked.slice(0, getMaxSlots());
+            }
           }
         } catch {}
       }
@@ -777,6 +917,12 @@
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify(save));
         } catch {}
+      }
+
+      function getMaxSlots() {
+        if (save.endlessRank >= 15) return 7;
+        if (save.endlessRank >= 5) return 6;
+        return 5;
       }
 
       loadSave();
@@ -797,6 +943,7 @@
       const battleControls = document.getElementById("battleControls");
 
       const lblCredits = document.getElementById("lblCredits");
+      const lblEndlessRank = document.getElementById("lblEndlessRank");
       const lblUnlocked = document.getElementById("lblUnlocked");
       const lblCash = document.getElementById("lblCash");
       const lblHP = document.getElementById("lblHP");
@@ -808,6 +955,8 @@
       const btnSpeed = document.getElementById("btnSpeed");
       const btnAutoSkip = document.getElementById("btnAutoSkip");
       const btnMute = document.getElementById("btnMute");
+      const btnAbilityEmergency = document.getElementById("btnAbilityEmergency");
+      const btnAbilitySmite = document.getElementById("btnAbilitySmite");
 
       const inspector = document.getElementById("inspector");
       const inspName = document.getElementById("inspName");
@@ -826,7 +975,7 @@
       }
 
       // =========================================================
-      // 5. LOBBY UI & SEMI-2D ANIMATED BASE
+      // 5. LOBBY UI, CRATES & INVENTORY INDEX
       // =========================================================
       let selectedMode = "normal";
       let armoryFilter = "All";
@@ -834,14 +983,30 @@
 
       function renderLobbyStats() {
         lblCredits.textContent = save.credits.toLocaleString();
+        lblEndlessRank.textContent = save.endlessRank;
         lblUnlocked.textContent = save.unlocked.length;
+        document.getElementById("lblMaxSlots").textContent = getMaxSlots();
         btnResumeSaved.classList.toggle("hidden", !save.battle);
+        renderRankMilestones();
+      }
+
+      function renderRankMilestones() {
+        const r = save.endlessRank;
+        const items = [
+          { req: 5,  label: "Rank 5: 6th Hotbar Slot" },
+          { req: 10, label: "Rank 10: Emergency Pushback (3)" },
+          { req: 15, label: "Rank 15: 7th Hotbar Slot" },
+          { req: 20, label: "Rank 20: Smite (35s CD)" }
+        ];
+        document.getElementById("rankMilestones").innerHTML = items.map(m =>
+          `<div class="milestone-pill ${r >= m.req ? "unlocked" : ""}">${r >= m.req ? "✓ " : "🔒 "}${m.label}</div>`
+        ).join("");
       }
 
       function renderModeCards() {
         const container = document.getElementById("modeCards");
         container.innerHTML = Object.values(MODES).map(m => {
-          const cleared = save.clears[m.id] ? "✓ Cleared" : (m.id === "endless" && save.bestEndless > 0 ? `Best: W${save.bestEndless}` : "");
+          const cleared = save.clears[m.id] ? "✓ Cleared" : (m.id === "endless" && save.endlessRank > 0 ? `Rank ${save.endlessRank}` : "");
           return `
             <div class="mode-card ${selectedMode === m.id ? "selected" : ""}" data-mode="${m.id}">
               <div class="mode-title">${m.name} <span style="font-size:11px;color:#bef264;">${cleared}</span></div>
@@ -857,73 +1022,155 @@
         });
       }
 
-      function renderArmory() {
+      function renderCrates() {
+        const grid = document.getElementById("crateGrid");
+        grid.innerHTML = CRATES.map(c => `
+          <div class="crate-card">
+            <div class="crate-info-badge" tabindex="0">?</div>
+            <div class="crate-tooltip">
+              <strong style="color:#fde047;">${c.name} Odds</strong><br>
+              <span class="rarity-common">Common: ${c.odds.common}%</span><br>
+              <span class="rarity-rare">Rare: ${c.odds.rare}%</span><br>
+              <span class="rarity-epic">Epic: ${c.odds.epic}%</span><br>
+              <span class="rarity-legendary">Legendary: ${c.odds.legendary}%</span>
+            </div>
+            <div class="crate-icon">${c.icon}</div>
+            <strong style="font-size:14px;">${c.name}</strong>
+            <div style="font-size:11px;color:var(--muted);min-height:28px;">${c.desc}</div>
+            <button class="btn amber open-crate-btn" data-crate="${c.id}" style="width:100%;justify-content:center;">
+              Open (${c.cost} Credits)
+            </button>
+          </div>
+        `).join("");
+
+        grid.querySelectorAll(".open-crate-btn").forEach(b => {
+          b.addEventListener("click", () => openCrate(b.dataset.crate));
+        });
+      }
+
+      function rollRarity(odds) {
+        const roll = Math.random() * 100;
+        let acc = 0;
+        for (const r of ["common", "rare", "epic", "legendary"]) {
+          acc += odds[r];
+          if (roll <= acc) return r;
+        }
+        return "common";
+      }
+
+      function openCrate(crateId) {
+        AudioSys.init();
+        const crate = CRATES.find(c => c.id === crateId);
+        if (!crate) return;
+        if (save.credits < crate.cost) {
+          showToast("Not enough Command Credits!");
+          return;
+        }
+        save.credits -= crate.cost;
+        AudioSys.beep(520, 0.14, "triangle", 0.08);
+
+        const rarity = rollRarity(crate.odds);
+        let pool = UNITS.filter(u => u.rarity === rarity);
+        if (pool.length === 0) pool = UNITS;
+
+        // Prefer unowned unit of that rarity if available
+        const unowned = pool.filter(u => !save.unlocked.includes(u.id));
+        const pick = (unowned.length > 0 ? unowned : pool)[Math.floor(Math.random() * (unowned.length > 0 ? unowned.length : pool.length))];
+
+        const isNew = !save.unlocked.includes(pick.id);
+        const refund = Math.floor(crate.cost * 0.4);
+        if (isNew) {
+          save.unlocked.push(pick.id);
+        } else {
+          save.credits += refund;
+        }
+
+        writeSave();
+        renderLobbyStats();
+        renderInventory();
+
+        document.getElementById("summonResults").innerHTML = `
+          <div class="unit-chip" style="border-color:var(--amber);">
+            <div class="rarity-${pick.rarity}" style="font-weight:800;font-size:13px;">${pick.name} (${pick.rarity.toUpperCase()})</div>
+            <div style="color:var(--muted);margin-top:2px;">${pick.cat} • ${isNew ? '<span style="color:#bef264;font-weight:700;">NEW UNIT UNLOCKED!</span>' : `Duplicate (+${refund} Credits)`}</div>
+          </div>
+        `;
+      }
+
+      function renderInventory() {
+        const cap = getMaxSlots();
+        save.loadout = save.loadout.filter(id => save.unlocked.includes(id)).slice(0, cap);
+        document.getElementById("lblLoadoutCount").textContent = save.loadout.length;
+        document.getElementById("lblLoadoutCap").textContent = cap;
+
+        // Render Hotbar Slots
+        const slotsEl = document.getElementById("loadoutSlots");
+        let slotsHtml = "";
+        for (let i = 0; i < cap; i++) {
+          const uid = save.loadout[i];
+          const u = uid ? UNITS.find(x => x.id === uid) : null;
+          slotsHtml += `
+            <div class="slot-box ${u ? "filled" : ""}" data-slot="${i}">
+              ${u ? `<strong>${i + 1}. ${u.name}</strong><span style="font-size:10px;color:#bef264;">$${u.cost} • Click to remove</span>`
+                  : `<span style="color:var(--muted);">Slot ${i + 1} (Empty)</span>`}
+            </div>
+          `;
+        }
+        slotsEl.innerHTML = slotsHtml;
+        slotsEl.querySelectorAll(".slot-box.filled").forEach(el => {
+          el.addEventListener("click", () => {
+            if (save.loadout.length <= 1) { showToast("Keep at least 1 unit equipped!"); return; }
+            const idx = parseInt(el.dataset.slot, 10);
+            save.loadout.splice(idx, 1);
+            writeSave();
+            renderInventory();
+          });
+        });
+
+        // Filters
         const cats = ["All", "Infantry", "Armor", "Heli", "Air", "Support"];
         const fRow = document.getElementById("armoryFilters");
         fRow.innerHTML = cats.map(c => `<button class="cat-pill ${armoryFilter === c ? "active" : ""}" data-cat="${c}">${c}</button>`).join("");
         fRow.querySelectorAll(".cat-pill").forEach(b => b.addEventListener("click", () => {
           armoryFilter = b.dataset.cat;
-          renderArmory();
+          renderInventory();
         }));
 
+        // Index Cards
         const list = UNITS.filter(u => armoryFilter === "All" || u.cat === armoryFilter);
-        document.getElementById("armoryGrid").innerHTML = list.map(u => {
+        const grid = document.getElementById("armoryGrid");
+        grid.innerHTML = list.map(u => {
           const unlocked = save.unlocked.includes(u.id);
+          const equipped = save.loadout.includes(u.id);
           return `
-            <div class="armory-card ${unlocked ? "" : "locked"}">
+            <div class="armory-card ${unlocked ? "" : "locked"} ${equipped ? "equipped" : ""}">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <strong>${u.name}</strong>
                 <span class="rarity-${u.rarity}" style="text-transform:uppercase;font-size:10px;font-weight:800;">${u.rarity}</span>
               </div>
               <div style="color:var(--muted);font-size:10px;">${u.cat} • $${u.cost} ${u.farm ? `• +$${u.farm}/wave` : `• DMG ${u.dmg}`}</div>
-              <div style="color:#cbd5e1;">${u.desc}</div>
-              <div style="font-size:10px;color:${unlocked ? "#bef264" : "#94a3b8"};font-weight:700;">${unlocked ? "UNLOCKED" : "LOCKED (Summon)"}</div>
+              <div style="color:#cbd5e1;flex:1;">${u.desc}</div>
+              ${unlocked ? `<button class="btn ${equipped ? "danger" : "primary"} equip-toggle-btn" data-id="${u.id}" style="margin-top:4px;justify-content:center;padding:4px 8px;">${equipped ? "Unequip" : "Equip to Hotbar"}</button>`
+                         : `<div style="font-size:10px;color:#94a3b8;font-weight:700;">LOCKED (Open Crates)</div>`}
             </div>
           `;
         }).join("");
-      }
 
-      function summonUnits(count, cost) {
-        AudioSys.init();
-        if (save.credits < cost) {
-          showToast("Not enough Command Credits!");
-          return;
-        }
-        save.credits -= cost;
-        const crate = document.getElementById("crateStage");
-        crate.classList.remove("shake");
-        void crate.offsetWidth;
-        crate.classList.add("shake");
-        AudioSys.beep(520, 0.14, "triangle", 0.08);
-
-        const locked = UNITS.filter(u => !save.unlocked.includes(u.id));
-        const results = [];
-        for (let i = 0; i < count; i++) {
-          let pool = UNITS;
-          if (locked.length > 0 && Math.random() < 0.72) {
-            pool = UNITS.filter(u => !save.unlocked.includes(u.id));
-            if (pool.length === 0) pool = UNITS;
-          }
-          const pick = pool[Math.floor(Math.random() * pool.length)];
-          const isNew = !save.unlocked.includes(pick.id);
-          if (isNew) {
-            save.unlocked.push(pick.id);
-          } else {
-            save.credits += 40;
-          }
-          results.push({ unit: pick, isNew });
-        }
-
-        writeSave();
-        renderLobbyStats();
-        renderArmory();
-
-        document.getElementById("summonResults").innerHTML = results.map(r => `
-          <div class="unit-chip">
-            <div class="rarity-${r.unit.rarity}" style="font-weight:800;">${r.unit.name}</div>
-            <div style="color:var(--muted);font-size:10px;">${r.unit.cat} • ${r.isNew ? '<span style="color:#bef264;">NEW!</span>' : "+40 Credits"}</div>
-          </div>
-        `).join("");
+        grid.querySelectorAll(".equip-toggle-btn").forEach(b => {
+          b.addEventListener("click", () => {
+            const id = b.dataset.id;
+            const idx = save.loadout.indexOf(id);
+            if (idx >= 0) {
+              if (save.loadout.length <= 1) { showToast("Keep at least 1 unit equipped!"); return; }
+              save.loadout.splice(idx, 1);
+            } else {
+              if (save.loadout.length >= cap) { showToast(`Hotbar full (${cap}/${cap} slots)!`); return; }
+              save.loadout.push(id);
+            }
+            writeSave();
+            renderInventory();
+          });
+        });
       }
 
       function drawLobbyBackground(dt) {
@@ -936,7 +1183,6 @@
         const w = lobbyCanvas.width, h = lobbyCanvas.height;
         lobbyTime += dt;
 
-        // Semi-2D twilight military base
         const grad = lCtx.createLinearGradient(0, 0, 0, h);
         grad.addColorStop(0, "#0b1324");
         grad.addColorStop(0.45, "#162238");
@@ -945,7 +1191,6 @@
         lCtx.fillStyle = grad;
         lCtx.fillRect(0, 0, w, h);
 
-        // Perspective grid lines on tarmac
         lCtx.strokeStyle = "rgba(148, 163, 184, 0.12)";
         lCtx.lineWidth = 1;
         const horizon = h * 0.45;
@@ -963,14 +1208,73 @@
           lCtx.stroke();
         }
 
-        // Hangar silhouette & Helipad
-        lCtx.fillStyle = "#111827";
-        lCtx.fillRect(w * 0.08, horizon - 55, 140, 55);
-        lCtx.fillStyle = "#334155";
-        lCtx.fillRect(w * 0.08 + 18, horizon - 38, 104, 38);
+        // Night sky stars
+        for (let i = 0; i < 28; i++) {
+          const sx = ((i * 193) % 100) / 100 * w;
+          const sy = ((i * 71) % 40) / 100 * h;
+          const tw = 0.25 + 0.35 * Math.sin(lobbyTime * 2 + i);
+          lCtx.fillStyle = `rgba(226, 232, 240, ${tw})`;
+          lCtx.fillRect(sx, sy, 2, 2);
+        }
 
-        // Rotating radar dish
-        const rx = w * 0.84, ry = horizon - 24;
+        // Distant mountain ridge
+        lCtx.fillStyle = "#0f172a";
+        lCtx.beginPath();
+        lCtx.moveTo(0, horizon);
+        lCtx.lineTo(w * 0.14, horizon - 44);
+        lCtx.lineTo(w * 0.30, horizon - 18);
+        lCtx.lineTo(w * 0.52, horizon - 56);
+        lCtx.lineTo(w * 0.73, horizon - 22);
+        lCtx.lineTo(w * 0.88, horizon - 48);
+        lCtx.lineTo(w, horizon - 14);
+        lCtx.lineTo(w, horizon);
+        lCtx.closePath();
+        lCtx.fill();
+
+        // Sweeping searchlights
+        [0.24, 0.76].forEach((px, idx) => {
+          lCtx.save();
+          lCtx.translate(w * px, horizon);
+          lCtx.rotate(Math.sin(lobbyTime * (0.6 + idx * 0.25) + idx * 2) * 0.45);
+          const beam = lCtx.createLinearGradient(0, 0, 0, -horizon * 1.1);
+          beam.addColorStop(0, "rgba(56, 189, 248, 0.14)");
+          beam.addColorStop(1, "rgba(56, 189, 248, 0)");
+          lCtx.fillStyle = beam;
+          lCtx.beginPath();
+          lCtx.moveTo(-6, 0);
+          lCtx.lineTo(-42, -horizon * 1.1);
+          lCtx.lineTo(42, -horizon * 1.1);
+          lCtx.lineTo(6, 0);
+          lCtx.closePath();
+          lCtx.fill();
+          lCtx.restore();
+        });
+
+        // Main Hangar & Side Bunker
+        lCtx.fillStyle = "#111827";
+        lCtx.fillRect(w * 0.08, horizon - 58, 150, 58);
+        lCtx.fillStyle = "#334155";
+        lCtx.fillRect(w * 0.08 + 18, horizon - 40, 114, 40);
+        lCtx.fillStyle = "rgba(251, 191, 36, 0.18)";
+        lCtx.fillRect(w * 0.08 + 26, horizon - 32, 98, 32);
+
+        // Control Tower with blinking beacon
+        const tx = w * 0.62;
+        lCtx.fillStyle = "#1e293b";
+        lCtx.fillRect(tx - 10, horizon - 78, 20, 78);
+        lCtx.fillStyle = "#334155";
+        lCtx.fillRect(tx - 22, horizon - 94, 44, 18);
+        lCtx.fillStyle = "rgba(56, 189, 248, 0.45)";
+        lCtx.fillRect(tx - 18, horizon - 90, 36, 8);
+        if (Math.sin(lobbyTime * 4) > 0) {
+          lCtx.fillStyle = "#ef4444";
+          lCtx.beginPath();
+          lCtx.arc(tx, horizon - 99, 3.5, 0, Math.PI * 2);
+          lCtx.fill();
+        }
+
+        // Rotating Radar Dish
+        const rx = w * 0.84, ry = horizon - 28;
         lCtx.strokeStyle = "#64748b";
         lCtx.lineWidth = 3;
         lCtx.beginPath();
@@ -986,9 +1290,34 @@
         lCtx.stroke();
         lCtx.restore();
 
-        // Helipad circle
+        // Pulsing Runway Lights
+        for (let i = 0; i < 6; i++) {
+          const ly = horizon + 26 + i * ((h - horizon - 50) / 6);
+          const pulse = 0.35 + 0.65 * Math.max(0, Math.sin(lobbyTime * 4 - i * 0.7));
+          lCtx.fillStyle = `rgba(251, 191, 36, ${pulse})`;
+          lCtx.beginPath();
+          lCtx.arc(w * 0.44 - i * 16, ly, 2.5, 0, Math.PI * 2);
+          lCtx.arc(w * 0.56 + i * 16, ly, 2.5, 0, Math.PI * 2);
+          lCtx.fill();
+        }
+
+        // Parked Tank Silhouette (left tarmac)
         lCtx.save();
-        lCtx.translate(w * 0.72, h * 0.72);
+        lCtx.translate(w * 0.18, h * 0.68);
+        lCtx.fillStyle = "#1e293b";
+        lCtx.fillRect(-30, -14, 60, 28);
+        lCtx.fillStyle = "#3f4d36";
+        lCtx.fillRect(-24, -10, 48, 20);
+        lCtx.fillStyle = "#4d5e42";
+        lCtx.beginPath();
+        lCtx.arc(0, 0, 11, 0, Math.PI * 2);
+        lCtx.fill();
+        lCtx.fillRect(6, -2.5, 28, 5);
+        lCtx.restore();
+
+        // Helipad & Parked Chopper
+        lCtx.save();
+        lCtx.translate(w * 0.76, h * 0.70);
         lCtx.scale(1, 0.45);
         lCtx.strokeStyle = "rgba(245, 158, 11, 0.5)";
         lCtx.lineWidth = 4;
@@ -1001,20 +1330,35 @@
         lCtx.textBaseline = "middle";
         lCtx.fillText("H", 0, 0);
         lCtx.restore();
+
+        // Parked Helicopter on Helipad
+        lCtx.save();
+        lCtx.translate(w * 0.76, h * 0.68);
+        lCtx.fillStyle = "#334155";
+        lCtx.beginPath();
+        lCtx.ellipse(0, 0, 22, 10, -0.15, 0, Math.PI * 2);
+        lCtx.fill();
+        lCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+        lCtx.lineWidth = 2;
+        lCtx.rotate(lobbyTime * 0.6);
+        lCtx.beginPath();
+        lCtx.moveTo(-28, 0); lCtx.lineTo(28, 0);
+        lCtx.moveTo(0, -28); lCtx.lineTo(0, 28);
+        lCtx.stroke();
+        lCtx.restore();
       }
 
       // =========================================================
-      // 6. BATTLE ENGINE
+      // 6. BATTLE ENGINE (HOTBAR SLOTS, BASES, ABILITIES)
       // =========================================================
       const WAYPOINTS_NORM = [
-        [0.0, 0.22], [0.28, 0.22], [0.28, 0.72], [0.55, 0.72],
-        [0.55, 0.28], [0.80, 0.28], [0.80, 0.76], [1.0, 0.76]
+        [0.05, 0.22], [0.28, 0.22], [0.28, 0.72], [0.55, 0.72],
+        [0.55, 0.28], [0.78, 0.28], [0.78, 0.72], [0.94, 0.72]
       ];
 
       let battle = null;
       let battleW = 800, battleH = 500;
-      let selectedUnitId = "rifleman";
-      let dockCategory = "All";
+      let selectedUnitId = null;
       let selectedTower = null;
       let hoverPos = null;
 
@@ -1032,8 +1376,12 @@
       }
 
       function isValidPlacement(x, y, unit) {
-        if (x < 24 || x > battleW - 24 || y < 24 || y > battleH - 24) return false;
+        if (x < 28 || x > battleW - 28 || y < 28 || y > battleH - 28) return false;
         const pts = getPathPoints();
+        // Keep clear of Spawn Gate & Defender Base
+        if (Math.hypot(x - pts[0].x, y - pts[0].y) < 48) return false;
+        if (Math.hypot(x - pts[pts.length - 1].x, y - pts[pts.length - 1].y) < 55) return false;
+
         const isAirUnit = unit.cat === "Heli" || unit.cat === "Air";
         if (!isAirUnit) {
           for (let i = 0; i < pts.length - 1; i++) {
@@ -1055,6 +1403,7 @@
             modeId,
             cash: m.startCash,
             hp: m.hp,
+            maxHp: m.hp,
             wave: 0,
             speed: 1,
             autoSkip: false,
@@ -1067,10 +1416,13 @@
             projectiles: [],
             particles: [],
             floatTexts: [],
+            emergencyCd: 0,
+            smiteCd: 0,
             ended: false
           };
         }
 
+        selectedUnitId = null;
         selectedTower = null;
         inspector.classList.add("hidden");
         lobbyView.classList.add("hidden");
@@ -1105,32 +1457,46 @@
         btnAutoSkip.textContent = "Auto: " + (battle.autoSkip ? "ON" : "OFF");
         btnAutoSkip.classList.toggle("active-toggle", battle.autoSkip);
         btnNextWave.disabled = battle.waveActive;
+
+        // Endless Rank Abilities (Rank 10 & Rank 20)
+        const hasEmerg = save.endlessRank >= 10;
+        btnAbilityEmergency.classList.toggle("hidden", !hasEmerg);
+        if (hasEmerg) {
+          btnAbilityEmergency.disabled = battle.emergencyCd > 0 || battle.enemies.length === 0;
+          btnAbilityEmergency.textContent = battle.emergencyCd > 0
+            ? `🚽 Pushback (${Math.ceil(battle.emergencyCd)}s)`
+            : "🚽 Emergency Pushback (3)";
+        }
+
+        const hasSmite = save.endlessRank >= 20;
+        btnAbilitySmite.classList.toggle("hidden", !hasSmite);
+        if (hasSmite) {
+          btnAbilitySmite.disabled = battle.smiteCd > 0 || battle.enemies.length === 0;
+          btnAbilitySmite.textContent = battle.smiteCd > 0
+            ? `⚡ Smite (${Math.ceil(battle.smiteCd)}s)`
+            : "⚡ Smite";
+        }
       }
 
       function renderDock() {
-        const cats = ["All", "Infantry", "Armor", "Heli", "Air", "Support"];
-        const dc = document.getElementById("dockCats");
-        dc.innerHTML = cats.map(c => `<button class="cat-pill ${dockCategory === c ? "active" : ""}" data-cat="${c}">${c}</button>`).join("");
-        dc.querySelectorAll(".cat-pill").forEach(b => b.addEventListener("click", () => {
-          dockCategory = b.dataset.cat;
-          renderDock();
-        }));
-
-        const unlockedUnits = UNITS.filter(u => save.unlocked.includes(u.id) && (dockCategory === "All" || u.cat === dockCategory));
+        const cap = getMaxSlots();
+        const equipped = save.loadout.slice(0, cap).map(id => UNITS.find(u => u.id === id)).filter(Boolean);
         const du = document.getElementById("dockUnits");
-        du.innerHTML = unlockedUnits.map(u => {
+        du.innerHTML = equipped.map((u, idx) => {
           const cant = battle && battle.cash < u.cost;
           return `
             <button class="deploy-btn ${selectedUnitId === u.id ? "selected" : ""} ${cant ? "cant-afford" : ""}" data-id="${u.id}">
-              <div style="font-size:11px;font-weight:800;white-space:nowrap;">${u.name}</div>
+              <span class="slot-num">${idx + 1}</span>
+              <div style="font-size:11px;font-weight:800;white-space:nowrap;padding-right:14px;">${u.name}</div>
               <div style="font-size:10px;color:#bef264;font-weight:700;">$${u.cost} ${u.farm ? "• Farm" : u.air ? "• AA" : ""}</div>
             </button>
           `;
         }).join("");
 
         du.querySelectorAll(".deploy-btn").forEach(b => b.addEventListener("click", () => {
-          selectedUnitId = b.dataset.id;
+          selectedUnitId = (selectedUnitId === b.dataset.id) ? null : b.dataset.id;
           selectedTower = null;
+          sellConfirmArmed = false;
           inspector.classList.add("hidden");
           renderDock();
         }));
@@ -1145,9 +1511,9 @@
           let type = "infantry";
           const r = Math.random();
           if (waveNum >= 3 && r < 0.22) type = "apc";
-          if (waveNum >= 4 && r >= 0.22 && r < 0.36) type = "chopper"; // Air!
+          if (waveNum >= 4 && r >= 0.22 && r < 0.36) type = "chopper";
           if (waveNum >= 6 && r >= 0.36 && r < 0.56) type = "tank";
-          if (waveNum >= 9 && r >= 0.56 && r < 0.68) type = "jet"; // Fast Air!
+          if (waveNum >= 9 && r >= 0.56 && r < 0.68) type = "jet";
           if (waveNum >= 12 && r >= 0.68 && r < 0.80) type = "heavy_tank";
 
           const stats = {
@@ -1183,16 +1549,17 @@
       }
 
       function saveBattleState() {
-        if (!battle || battle.ended) {
-          save.battle = null;
-        } else {
-          save.battle = battle;
-        }
+        save.battle = (!battle || battle.ended) ? null : battle;
         writeSave();
       }
 
+      let sellConfirmArmed = false;
+      let sellConfirmTimer = null;
+
       function openInspector(t) {
         selectedTower = t;
+        sellConfirmArmed = false;
+        clearTimeout(sellConfirmTimer);
         const u = UNITS.find(x => x.id === t.unitId);
         inspName.textContent = `${u.name} (Lv ${t.level})`;
         const upgCost = Math.floor(u.cost * 0.75 * t.level);
@@ -1200,11 +1567,46 @@
         inspStats.innerHTML = u.farm
           ? `Income: +$${Math.floor(u.farm * (1 + (t.level - 1) * 0.6))}/wave`
           : `DMG: ${Math.floor(t.dmg)} • RNG: ${Math.floor(t.range)}<br>Air: ${u.air ? "Yes" : "No"} • Kills: ${t.kills}`;
-        btnUpgradeTower.textContent = t.level >= 3 ? "Max Level" : `Upgrade ($${upgCost})`;
+        btnUpgradeTower.textContent = t.level >= 3 ? "Max Level (E)" : `Upgrade $${upgCost} (E)`;
         btnUpgradeTower.disabled = t.level >= 3 || battle.cash < upgCost;
         btnTargetMode.textContent = "Target: " + t.targetMode;
-        btnSellTower.textContent = `Sell (+$${sellVal})`;
+        btnSellTower.textContent = `Sell +$${sellVal} (XX)`;
         inspector.classList.remove("hidden");
+      }
+
+      function triggerEmergencyAbility() {
+        if (!battle || save.endlessRank < 10 || battle.emergencyCd > 0 || battle.enemies.length === 0) return;
+        const pts = getPathPoints();
+        // Sort by furthest progress along the path (wp desc, then x desc)
+        const sorted = [...battle.enemies].sort((a, b) => (b.wp - a.wp) || (b.x - a.x));
+        const targets = sorted.slice(0, 3);
+        targets.forEach(e => {
+          battle.particles.push({ x: e.x, y: e.y, r: 24, life: 0.35, color: "#38bdf8" });
+          e.x = pts[0].x;
+          e.y = pts[0].y;
+          e.wp = 1;
+          battle.floatTexts.push({ x: e.x, y: e.y - 16, text: "FLUSHED!", life: 1.0, color: "#38bdf8" });
+        });
+        battle.emergencyCd = 25;
+        AudioSys.beep(320, 0.25, "sine", 0.09);
+        showToast(`Sent ${targets.length} leading enemies back to start!`);
+        updateBattleHUD();
+      }
+
+      function triggerSmiteAbility() {
+        if (!battle || save.endlessRank < 20 || battle.smiteCd > 0 || battle.enemies.length === 0) return;
+        // Strike up to 8 strongest/nearest enemies with orbital lightning for massive damage
+        const targets = [...battle.enemies].sort((a, b) => b.hp - a.hp).slice(0, 8);
+        const smiteDmg = 650 + battle.wave * 95;
+        targets.forEach(e => {
+          e.hp -= smiteDmg;
+          battle.particles.push({ x: e.x, y: e.y, r: 34, life: 0.4, color: "#fde047" });
+          battle.floatTexts.push({ x: e.x, y: e.y - 18, text: `⚡-${smiteDmg}`, life: 1.1, color: "#fde047" });
+        });
+        battle.smiteCd = 35; // 35s cooldown
+        AudioSys.beep(780, 0.22, "sawtooth", 0.10);
+        showToast("Orbital Smite deployed!");
+        updateBattleHUD();
       }
 
       function updateBattle(dt) {
@@ -1212,40 +1614,36 @@
         const simDt = dt * battle.speed;
         const pts = getPathPoints();
 
-        // Spawning
+        if (battle.emergencyCd > 0) battle.emergencyCd = Math.max(0, battle.emergencyCd - simDt);
+        if (battle.smiteCd > 0) battle.smiteCd = Math.max(0, battle.smiteCd - simDt);
+
         if (battle.waveActive && battle.spawnQueue.length > 0) {
           battle.spawnTimer -= simDt;
           if (battle.spawnTimer <= 0) {
             const next = battle.spawnQueue.shift();
-            battle.enemies.push({
-              ...next,
-              x: pts[0].x,
-              y: pts[0].y,
-              wp: 1,
-              slowTimer: 0
-            });
+            battle.enemies.push({ ...next, x: pts[0].x, y: pts[0].y, wp: 1, slowTimer: 0 });
             battle.spawnTimer = Math.max(0.28, 0.72 - battle.wave * 0.012);
           }
         }
 
-        // Enemies move
         for (let i = battle.enemies.length - 1; i >= 0; i--) {
           const e = battle.enemies[i];
           if (e.slowTimer > 0) e.slowTimer -= simDt;
           const spd = e.spd * (e.slowTimer > 0 ? 0.55 : 1);
 
           if (e.air) {
-            // Air units fly straight across air corridor
             e.x += spd * simDt;
             e.y = battleH * 0.48 + Math.sin(e.x * 0.02) * 18;
-            if (e.x >= battleW + 10) {
+            if (e.x >= pts[pts.length - 1].x) {
               battle.hp -= e.dmg;
+              battle.particles.push({ x: e.x, y: e.y, r: 22, life: 0.25, color: "#ef4444" });
               battle.enemies.splice(i, 1);
             }
           } else {
             const target = pts[e.wp];
             if (!target) {
               battle.hp -= e.dmg;
+              battle.particles.push({ x: e.x, y: e.y, r: 22, life: 0.25, color: "#ef4444" });
               battle.enemies.splice(i, 1);
               continue;
             }
@@ -1260,28 +1658,25 @@
           }
         }
 
-        // Check defeat
         if (battle.hp <= 0) {
           battle.hp = 0;
           battle.ended = true;
           save.battle = null;
-          if (battle.modeId === "endless" && battle.wave > save.bestEndless) {
-            save.bestEndless = battle.wave;
+          if (battle.modeId === "endless" && battle.wave > save.endlessRank) {
+            save.endlessRank = battle.wave;
           }
           writeSave();
-          document.getElementById("resTitle").textContent = "Base Overrun!";
+          document.getElementById("resTitle").textContent = "Base Destroyed!";
           document.getElementById("resDesc").textContent = `Reached Wave ${battle.wave} on ${MODES[battle.modeId].name}.`;
           document.getElementById("resultModal").classList.remove("hidden");
           updateBattleHUD();
           return;
         }
 
-        // Towers fire
         for (const t of battle.towers) {
           const u = UNITS.find(x => x.id === t.unitId);
           if (u.farm) continue;
 
-          // Buff check from Field Officers
           let rateMult = 1;
           for (const other of battle.towers) {
             const ou = UNITS.find(x => x.id === other.unitId);
@@ -1323,7 +1718,6 @@
           }
         }
 
-        // Projectiles
         for (let i = battle.projectiles.length - 1; i >= 0; i--) {
           const p = battle.projectiles[i];
           const tx = p.target && battle.enemies.includes(p.target) ? p.target.x : p.tx;
@@ -1331,7 +1725,6 @@
           const dx = tx - p.x, dy = ty - p.y;
           const d = Math.hypot(dx, dy);
           if (d <= p.spd * simDt) {
-            // Impact
             if (p.splash > 0) {
               battle.particles.push({ x: tx, y: ty, r: p.splash, life: 0.25, color: "#fb923c" });
               for (const e of battle.enemies) {
@@ -1351,7 +1744,6 @@
           }
         }
 
-        // Cleanup dead enemies
         for (let i = battle.enemies.length - 1; i >= 0; i--) {
           const e = battle.enemies[i];
           if (e.hp <= 0) {
@@ -1361,7 +1753,6 @@
           }
         }
 
-        // Particles & Floating Texts
         for (let i = battle.particles.length - 1; i >= 0; i--) {
           battle.particles[i].life -= simDt;
           if (battle.particles[i].life <= 0) battle.particles.splice(i, 1);
@@ -1373,10 +1764,8 @@
           if (ft.life <= 0) battle.floatTexts.splice(i, 1);
         }
 
-        // Wave Complete Check
         if (battle.waveActive && battle.spawnQueue.length === 0 && battle.enemies.length === 0) {
           battle.waveActive = false;
-          // Wave bonus + Farm payouts
           let waveCash = 60 + battle.wave * 12;
           for (const t of battle.towers) {
             const u = UNITS.find(x => x.id === t.unitId);
@@ -1390,7 +1779,10 @@
 
           if (battle.modeId === "endless") {
             save.credits += MODES.endless.reward;
-            if (battle.wave > save.bestEndless) save.bestEndless = battle.wave;
+            if (battle.wave > save.endlessRank) {
+              save.endlessRank = battle.wave;
+              showToast(`Endless Rank ${save.endlessRank} reached!`);
+            }
           }
 
           const m = MODES[battle.modeId];
@@ -1410,7 +1802,6 @@
           renderDock();
         }
 
-        // Autoskip
         if (!battle.waveActive && battle.autoSkip && !battle.ended && battle.wave > 0) {
           battle.autoTimer -= simDt;
           if (battle.autoTimer <= 0) startNextWave();
@@ -1419,20 +1810,124 @@
         updateBattleHUD();
       }
 
+      function drawSpawnAndBase(pts) {
+        const start = pts[0];
+        const end = pts[pts.length - 1];
+
+        // Enemy Spawn Bunker (Start of path)
+        bCtx.save();
+        bCtx.translate(start.x, start.y);
+        bCtx.fillStyle = "#1e293b";
+        bCtx.strokeStyle = "#ef4444";
+        bCtx.lineWidth = 2.5;
+        bCtx.beginPath();
+        bCtx.roundRect(-22, -22, 44, 44, 8);
+        bCtx.fill();
+        bCtx.stroke();
+        bCtx.fillStyle = "#090d16";
+        bCtx.fillRect(-10, -10, 20, 20);
+        bCtx.fillStyle = "#fca5a5";
+        bCtx.font = "bold 9px sans-serif";
+        bCtx.textAlign = "center";
+        bCtx.fillText("SPAWN", 0, -27);
+        bCtx.restore();
+
+        // Defender Command Base (End of path) — 4 Health Stages
+        const ratio = battle.maxHp > 0 ? battle.hp / battle.maxHp : 0;
+        bCtx.save();
+        bCtx.translate(end.x, end.y);
+
+        if (ratio <= 0) {
+          // Stage 4: Destroyed Ruins
+          bCtx.fillStyle = "#1f2937";
+          bCtx.beginPath();
+          bCtx.roundRect(-26, -24, 52, 48, 6);
+          bCtx.fill();
+          bCtx.strokeStyle = "#7f1d1d";
+          bCtx.lineWidth = 2;
+          bCtx.stroke();
+          bCtx.fillStyle = "#ef4444";
+          bCtx.font = "bold 16px sans-serif";
+          bCtx.textAlign = "center";
+          bCtx.fillText("💥", 0, 6);
+        } else if (ratio < 0.4) {
+          // Stage 3: Critical HQ (Breached + Red Alarm)
+          bCtx.fillStyle = "#334155";
+          bCtx.strokeStyle = "#ef4444";
+          bCtx.lineWidth = 3;
+          bCtx.beginPath();
+          bCtx.roundRect(-26, -26, 52, 52, 8);
+          bCtx.fill();
+          bCtx.stroke();
+          // Cracks & scorch
+          bCtx.strokeStyle = "#0f172a";
+          bCtx.lineWidth = 2;
+          bCtx.beginPath();
+          bCtx.moveTo(-18, -12); bCtx.lineTo(-4, 2); bCtx.lineTo(-10, 14);
+          bCtx.moveTo(16, -15); bCtx.lineTo(6, 4);
+          bCtx.stroke();
+          bCtx.fillStyle = "#ef4444";
+          bCtx.beginPath();
+          bCtx.arc(0, -14, 4, 0, Math.PI * 2);
+          bCtx.fill();
+        } else if (ratio < 0.75) {
+          // Stage 2: Damaged HQ (Amber Warning + Cracks)
+          bCtx.fillStyle = "#334155";
+          bCtx.strokeStyle = "#f59e0b";
+          bCtx.lineWidth = 2.5;
+          bCtx.beginPath();
+          bCtx.roundRect(-26, -26, 52, 52, 8);
+          bCtx.fill();
+          bCtx.stroke();
+          bCtx.strokeStyle = "#1e293b";
+          bCtx.lineWidth = 2;
+          bCtx.beginPath();
+          bCtx.moveTo(-14, -10); bCtx.lineTo(-2, 4);
+          bCtx.stroke();
+          bCtx.fillStyle = "#f59e0b";
+          bCtx.beginPath();
+          bCtx.arc(0, -14, 4, 0, Math.PI * 2);
+          bCtx.fill();
+        } else {
+          // Stage 1: Fortified HQ (Pristine + Green Beacon)
+          bCtx.fillStyle = "#334155";
+          bCtx.strokeStyle = "#84cc16";
+          bCtx.lineWidth = 3;
+          bCtx.beginPath();
+          bCtx.roundRect(-26, -26, 52, 52, 10);
+          bCtx.fill();
+          bCtx.stroke();
+          bCtx.fillStyle = "#475569";
+          bCtx.fillRect(-16, -16, 32, 32);
+          bCtx.fillStyle = "#84cc16";
+          bCtx.beginPath();
+          bCtx.arc(0, -12, 4, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+
+        // Base HP Bar & Label
+        bCtx.fillStyle = "#e2e8f0";
+        bCtx.font = "bold 9px sans-serif";
+        bCtx.textAlign = "center";
+        bCtx.fillText("HQ BASE", 0, -32);
+        bCtx.fillStyle = "rgba(0,0,0,0.7)";
+        bCtx.fillRect(-24, 29, 48, 5);
+        bCtx.fillStyle = ratio > 0.75 ? "#22c55e" : ratio > 0.4 ? "#f59e0b" : "#ef4444";
+        bCtx.fillRect(-24, 29, 48 * Math.max(0, ratio), 5);
+        bCtx.restore();
+      }
+
       function renderBattle() {
         if (!battle) return;
         const w = battleW, h = battleH;
-        // Tactical terrain
         bCtx.fillStyle = "#2b3a2c";
         bCtx.fillRect(0, 0, w, h);
 
-        // Subtle grid
         bCtx.strokeStyle = "rgba(255,255,255,0.04)";
         bCtx.lineWidth = 1;
         for (let x = 0; x < w; x += 40) { bCtx.beginPath(); bCtx.moveTo(x, 0); bCtx.lineTo(x, h); bCtx.stroke(); }
         for (let y = 0; y < h; y += 40) { bCtx.beginPath(); bCtx.moveTo(0, y); bCtx.lineTo(w, y); bCtx.stroke(); }
 
-        // Road
         const pts = getPathPoints();
         bCtx.lineCap = "round";
         bCtx.lineJoin = "round";
@@ -1450,7 +1945,6 @@
         bCtx.stroke();
         bCtx.setLineDash([]);
 
-        // Air corridor indicator
         bCtx.strokeStyle = "rgba(56, 189, 248, 0.16)";
         bCtx.lineWidth = 24;
         bCtx.beginPath();
@@ -1458,7 +1952,8 @@
         bCtx.lineTo(w, h * 0.48);
         bCtx.stroke();
 
-        // Placement preview
+        drawSpawnAndBase(pts);
+
         if (hoverPos && !selectedTower) {
           const u = UNITS.find(x => x.id === selectedUnitId);
           if (u) {
@@ -1475,7 +1970,6 @@
           }
         }
 
-        // Towers
         for (const t of battle.towers) {
           const u = UNITS.find(x => x.id === t.unitId);
           if (selectedTower === t) {
@@ -1550,7 +2044,6 @@
           }
           bCtx.restore();
 
-          // Level stars
           if (t.level > 1) {
             bCtx.fillStyle = "#fde047";
             bCtx.font = "bold 10px sans-serif";
@@ -1559,7 +2052,6 @@
           }
         }
 
-        // Enemies
         for (const e of battle.enemies) {
           bCtx.save();
           bCtx.translate(e.x, e.y);
@@ -1577,7 +2069,6 @@
             bCtx.arc(0, 0, e.r, 0, Math.PI * 2);
             bCtx.fill();
           }
-          // HP bar
           const bw = e.r * 2.2;
           bCtx.fillStyle = "rgba(0,0,0,0.65)";
           bCtx.fillRect(-bw / 2, -e.r - 8, bw, 4);
@@ -1586,7 +2077,6 @@
           bCtx.restore();
         }
 
-        // Projectiles & Particles
         for (const p of battle.projectiles) {
           bCtx.fillStyle = p.color;
           bCtx.beginPath();
@@ -1627,14 +2117,15 @@
         });
       });
 
-      document.getElementById("btnSummon1").addEventListener("click", () => summonUnits(1, 100));
-      document.getElementById("btnSummon5").addEventListener("click", () => summonUnits(5, 450));
       document.getElementById("btnLaunchBattle").addEventListener("click", () => startNewBattle(selectedMode));
       btnResumeSaved.addEventListener("click", () => {
         if (save.battle) startNewBattle(save.battle.modeId, save.battle);
       });
 
       btnNextWave.addEventListener("click", startNextWave);
+      btnAbilityEmergency.addEventListener("click", triggerEmergencyAbility);
+      btnAbilitySmite.addEventListener("click", triggerSmiteAbility);
+
       btnSpeed.addEventListener("click", () => {
         if (!battle) return;
         battle.speed = battle.speed === 1 ? 2 : battle.speed === 2 ? 3 : 1;
@@ -1655,6 +2146,7 @@
         headerContext.textContent = "LOBBY";
         renderLobbyStats();
         renderModeCards();
+        renderInventory();
       });
 
       battleCanvas.addEventListener("pointermove", e => {
@@ -1668,7 +2160,6 @@
         const r = battleCanvas.getBoundingClientRect();
         const x = e.clientX - r.left, y = e.clientY - r.top;
 
-        // Check existing tower click
         for (const t of battle.towers) {
           if (Math.hypot(t.x - x, t.y - y) < 20) {
             openInspector(t);
@@ -1678,7 +2169,7 @@
         selectedTower = null;
         inspector.classList.add("hidden");
 
-        // Place new tower
+        if (!selectedUnitId) return; // Idle: accidental clicks do nothing
         const u = UNITS.find(un => un.id === selectedUnitId);
         if (!u) return;
         if (battle.cash < u.cost) { showToast("Not enough cash!"); return; }
@@ -1691,6 +2182,7 @@
           dmg: u.dmg, range: u.range, rate: u.rate,
           cd: 0, angle: 0, targetMode: "First", kills: 0
         });
+        selectedUnitId = null; // Return to idle after placing
         AudioSys.beep(380, 0.08, "triangle", 0.07);
         saveBattleState();
         renderDock();
@@ -1741,7 +2233,6 @@
         btnMute.textContent = AudioSys.muted ? "🔇" : "🔊";
       });
 
-      // Result Modal
       document.getElementById("btnResRetry").addEventListener("click", () => {
         document.getElementById("resultModal").classList.add("hidden");
         startNewBattle(battle.modeId);
@@ -1789,14 +2280,22 @@
         save.unlocked = UNITS.map(u => u.id);
         writeSave();
         renderLobbyStats();
-        renderArmory();
+        renderInventory();
         if (battle) renderDock();
         showToast("All 36 Units Unlocked!");
       });
+      document.getElementById("admRankUp").addEventListener("click", () => {
+        if (!adminUnlocked) return;
+        save.endlessRank += 5;
+        writeSave();
+        renderLobbyStats();
+        renderModeCards();
+        renderInventory();
+        if (battle) { renderDock(); updateBattleHUD(); }
+        showToast(`Endless Rank increased to ${save.endlessRank}!`);
+      });
       document.getElementById("admSkipWave").addEventListener("click", () => {
         if (!adminUnlocked || !battle) return;
-        battle.enemies = [];
-        battle.spawnQueue = [];
         if (!battle.waveActive) startNextWave();
         battle.enemies = [];
         battle.spawnQueue = [];
@@ -1805,6 +2304,7 @@
       document.getElementById("admGodMode").addEventListener("click", () => {
         if (!adminUnlocked || !battle) return;
         battle.hp = 9999;
+        battle.maxHp = Math.max(battle.maxHp, 9999);
         updateBattleHUD();
         showToast("God Mode: 9,999 HP");
       });
@@ -1828,7 +2328,7 @@
         writeSave();
         renderLobbyStats();
         renderModeCards();
-        renderArmory();
+        renderInventory();
         showToast("Save data reset.");
       });
 
@@ -1846,6 +2346,65 @@
         frameAnim = requestAnimationFrame(mainLoop);
       }
 
+      window.addEventListener("keydown", e => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (battleView.classList.contains("hidden") || !battle || battle.ended) return;
+
+        // 1-7 & Numpad 1-7 hotbar selection
+        let slotNum = null;
+        if (e.key >= "1" && e.key <= "7") slotNum = parseInt(e.key, 10);
+        else if (e.code && e.code.startsWith("Numpad")) {
+          const n = parseInt(e.code.replace("Numpad", ""), 10);
+          if (n >= 1 && n <= 7) slotNum = n;
+        }
+        if (slotNum !== null) {
+          const cap = getMaxSlots();
+          if (slotNum <= cap && save.loadout[slotNum - 1]) {
+            const uid = save.loadout[slotNum - 1];
+            selectedUnitId = (selectedUnitId === uid) ? null : uid;
+            selectedTower = null;
+            sellConfirmArmed = false;
+            inspector.classList.add("hidden");
+            renderDock();
+          }
+          return;
+        }
+
+        if (e.key === "Escape") {
+          selectedUnitId = null;
+          selectedTower = null;
+          sellConfirmArmed = false;
+          inspector.classList.add("hidden");
+          renderDock();
+          return;
+        }
+
+        // E to upgrade selected tower
+        if ((e.key === "e" || e.key === "E") && selectedTower) {
+          if (!btnUpgradeTower.disabled) btnUpgradeTower.click();
+          else showToast(selectedTower.level >= 3 ? "Already Max Level!" : "Not enough cash to upgrade!");
+          return;
+        }
+
+        // X twice to sell selected tower
+        if ((e.key === "x" || e.key === "X") && selectedTower) {
+          if (!sellConfirmArmed) {
+            sellConfirmArmed = true;
+            btnSellTower.textContent = "Confirm Sell (X)";
+            showToast("Press X again to sell!");
+            clearTimeout(sellConfirmTimer);
+            sellConfirmTimer = setTimeout(() => {
+              sellConfirmArmed = false;
+              if (selectedTower) openInspector(selectedTower);
+            }, 2500);
+          } else {
+            sellConfirmArmed = false;
+            clearTimeout(sellConfirmTimer);
+            btnSellTower.click();
+          }
+        }
+      });
+
       window.addEventListener("resize", () => {
         if (!battleView.classList.contains("hidden")) resizeBattleCanvas();
       });
@@ -1853,7 +2412,8 @@
       window.onload = () => {
         renderLobbyStats();
         renderModeCards();
-        renderArmory();
+        renderCrates();
+        renderInventory();
         if (frameAnim) cancelAnimationFrame(frameAnim);
         frameAnim = requestAnimationFrame(mainLoop);
       };
